@@ -574,6 +574,7 @@ pub async fn logout_handler(_state: axum::extract::State<AppState>) -> impl Into
 }
 
 pub async fn whoami_handler(
+    axum::extract::State(state): axum::extract::State<AppState>,
     session: AuthSession,
 ) -> Result<axum::Json<serde_json::Value>, AppError> {
     Ok(axum::Json(serde_json::json!({
@@ -583,7 +584,8 @@ pub async fn whoami_handler(
                 "displayname": [session.0.display_name],
                 "mail": [session.0.email],
             }
-        }
+        },
+        "default_mail_domain": state.config.default_mail_domain,
     })))
 }
 
@@ -680,6 +682,7 @@ mod tests {
             oidc_client_secret: Some("secret".into()),
             cookie_secret: SECRET.into(),
             external_url: "https://admin.example.com".into(),
+            default_mail_domain: None,
         }
     }
 

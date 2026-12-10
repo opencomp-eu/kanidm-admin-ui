@@ -4,6 +4,8 @@ export interface KanidmEntry {
 
 export interface WhoamiResponse {
   youare: KanidmEntry;
+  /** Set when DEFAULT_MAIL_DOMAIN is configured. Null when each address is typed in full. */
+  default_mail_domain: string | null;
 }
 
 export interface ResetLink {

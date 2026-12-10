@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { getWhoami, logout } from "../api";
 import type { KanidmEntry } from "../types";
 import { attrVal, userDisplayName } from "../types";
+import { MailDomainContext } from "./UserModals";
 import ToastContainer, { ToastContext, useToasts } from "./Toast";
 import Icon from "./Icon";
 import type { IconName } from "./Icon";
@@ -18,13 +19,17 @@ const LINKS: { to: string; label: string; icon: IconName }[] = [
 
 export default function Layout() {
   const [user, setUser] = useState<KanidmEntry | null>(null);
+  const [mailDomain, setMailDomain] = useState<string | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
   const { toasts, addToast, removeToast } = useToasts();
 
   useEffect(() => {
     getWhoami()
-      .then((r) => setUser(r.youare))
+      .then((r) => {
+        setUser(r.youare);
+        setMailDomain(r.default_mail_domain || null);
+      })
       .catch(() => {
         window.location.href = "/api/auth/login";
       });
@@ -45,46 +50,48 @@ export default function Layout() {
 
   return (
     <ToastContext.Provider value={{ addToast }}>
-      <div className="layout">
-        <aside className="sidebar">
-          <div className="brand">
-            <span className="brand-mark">
-              <Icon name="shield" size={18} />
-            </span>
-            <div>
-              <div className="brand-name">Accounts</div>
-              <div className="brand-sub">People &amp; access</div>
+      <MailDomainContext.Provider value={mailDomain}>
+        <div className="layout">
+          <aside className="sidebar">
+            <div className="brand">
+              <span className="brand-mark">
+                <Icon name="shield" size={18} />
+              </span>
+              <div>
+                <div className="brand-name">Accounts</div>
+                <div className="brand-sub">People &amp; access</div>
+              </div>
             </div>
-          </div>
-          <nav aria-label="Main">
-            {LINKS.map((l) => (
-              <NavLink
-                key={l.to}
-                to={l.to}
-                end={l.to === "/"}
-                className={({ isActive }) => `nav-link${isActive ? " active" : ""}`}
-              >
-                <Icon name={l.icon} size={18} />
-                <span>{l.label}</span>
-              </NavLink>
-            ))}
-          </nav>
-          <div className="sidebar-user">
-            <Avatar name={userDisplayName(user)} seed={attrVal(user, "name")} size="sm" />
-            <div className="sidebar-user-text">
-              <div className="sidebar-user-name">{userDisplayName(user)}</div>
-              <div className="sidebar-user-sub">Administrator</div>
+            <nav aria-label="Main">
+              {LINKS.map((l) => (
+                <NavLink
+                  key={l.to}
+                  to={l.to}
+                  end={l.to === "/"}
+                  className={({ isActive }) => `nav-link${isActive ? " active" : ""}`}
+                >
+                  <Icon name={l.icon} size={18} />
+                  <span>{l.label}</span>
+                </NavLink>
+              ))}
+            </nav>
+            <div className="sidebar-user">
+              <Avatar name={userDisplayName(user)} seed={attrVal(user, "name")} size="sm" />
+              <div className="sidebar-user-text">
+                <div className="sidebar-user-name">{userDisplayName(user)}</div>
+                <div className="sidebar-user-sub">Administrator</div>
+              </div>
+              <button className="icon-btn" onClick={handleSignOut} title="Sign out" aria-label="Sign out">
+                <Icon name="logout" size={18} />
+              </button>
             </div>
-            <button className="icon-btn" onClick={handleSignOut} title="Sign out" aria-label="Sign out">
-              <Icon name="logout" size={18} />
-            </button>
-          </div>
-        </aside>
-        <main className="main" key={location.pathname}>
-          <Outlet context={user} />
-        </main>
-      </div>
-      <ToastContainer toasts={toasts} onRemove={removeToast} />
+          </aside>
+          <main className="main" key={location.pathname}>
+            <Outlet context={user} />
+          </main>
+        </div>
+        <ToastContainer toasts={toasts} onRemove={removeToast} />
+      </MailDomainContext.Provider>
     </ToastContext.Provider>
   );
 }

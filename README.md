@@ -103,6 +103,7 @@ id_tokens.
 | `OIDC_ISSUER_URL` | No | Kanidm per-client OIDC issuer: `https://<kanidm-origin>/oauth2/openid/<client_id>` |
 | `OIDC_CLIENT_ID` | No | OAuth2 client ID |
 | `OIDC_CLIENT_SECRET` | No | OAuth2 client secret |
+| `DEFAULT_MAIL_DOMAIN` | No | Shared email domain, such as `somecompany.com`. Adding or editing a person then only asks for the part before the `@`; a different full address can still be entered |
 
 When OIDC variables are unset, the app runs in **dev mode** with automatic admin login.
 

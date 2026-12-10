@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import Modal from "./Modal";
 import PickerList, { groupOptions, personOptions } from "./PickerList";
@@ -28,6 +28,139 @@ import {
   userDisplayName,
 } from "../types";
 import { useLoader } from "../hooks";
+
+/** Company mail domain from DEFAULT_MAIL_DOMAIN, or null when every address is typed in full. */
+export const MailDomainContext = createContext<string | null>(null);
+
+/** Same checks as the server: no spaces, a local part, and a domain that contains a dot. */
+function isValidMail(mail: string): boolean {
+  if (!mail) return true;
+  const at = mail.indexOf("@");
+  if (at <= 0) return false;
+  return mail.slice(at + 1).includes(".") && !/\s/.test(mail);
+}
+
+/**
+ * Work email field. With a company domain configured, only the name is typed
+ * and `@domain` is shown already filled in. A full address is still possible.
+ */
+function MailField({
+  id,
+  domain,
+  value,
+  onChange,
+  localPlaceholder,
+  recommended,
+  hint,
+}: {
+  id: string;
+  domain: string | null;
+  value: string;
+  onChange: (mail: string) => void;
+  localPlaceholder?: string;
+  recommended?: boolean;
+  hint?: string;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [custom, setCustom] = useState(
+    () => !!domain && value !== "" && !value.toLowerCase().endsWith(`@${domain}`),
+  );
+  const suffixed = !!domain && !custom;
+  const invalid = !isValidMail(value);
+  const hintId = `${id}-hint`;
+  const domainId = `${id}-domain`;
+  const localValue =
+    domain && value.toLowerCase().endsWith(`@${domain}`)
+      ? value.slice(0, value.length - domain.length - 1)
+      : value;
+
+  const focusInput = () => requestAnimationFrame(() => inputRef.current?.focus());
+
+  const showFullAddress = () => {
+    setCustom(true);
+    focusInput();
+  };
+
+  const showDomain = () => {
+    if (!domain) return;
+    const local = value.split("@")[0]?.trim() ?? "";
+    onChange(local ? `${local}@${domain}` : "");
+    setCustom(false);
+    focusInput();
+  };
+
+  const onLocalChange = (raw: string) => {
+    if (!domain) return;
+    const next = raw.trim();
+    if (next.includes("@")) {
+      const suffix = `@${domain}`;
+      if (next.toLowerCase().endsWith(suffix) && next.length > suffix.length) {
+        onChange(`${next.slice(0, next.length - suffix.length)}${suffix}`);
+        return;
+      }
+      setCustom(true);
+      onChange(next);
+      focusInput();
+      return;
+    }
+    onChange(next ? `${next}@${domain}` : "");
+  };
+
+  const visibleHint = invalid ? "Enter a valid email address." : hint;
+
+  return (
+    <div className="form-group">
+      <label htmlFor={id}>
+        Work email
+        {recommended && <span className="optional">recommended</span>}
+      </label>
+      {suffixed ? (
+        <div className="mail-affix">
+          <input
+            ref={inputRef}
+            id={id}
+            type="text"
+            inputMode="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder={localPlaceholder || "jane.doe"}
+            aria-describedby={visibleHint ? `${hintId} ${domainId}` : domainId}
+            value={localValue}
+            onChange={(e) => onLocalChange(e.target.value)}
+          />
+          <span className="mail-affix-domain" id={domainId}>
+            @{domain}
+          </span>
+        </div>
+      ) : (
+        <input
+          ref={inputRef}
+          id={id}
+          type="email"
+          placeholder="jane.doe@company.com"
+          aria-describedby={visibleHint ? hintId : undefined}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      )}
+      {visibleHint && (
+        <p id={hintId} className={`field-hint${invalid ? " field-error" : ""}`}>
+          {visibleHint}
+        </p>
+      )}
+      {domain && (
+        <button
+          type="button"
+          className="link-btn mail-switch"
+          onClick={suffixed ? showFullAddress : showDomain}
+        >
+          {suffixed ? "Use a different email address" : `Use @${domain}`}
+        </button>
+      )}
+    </div>
+  );
+}
 
 interface PersonSummary {
   username: string;
@@ -213,6 +346,7 @@ export function CreatePersonModal({
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [created, setCreated] = useState<CreatedPerson | null>(null);
+  const mailDomain = useContext(MailDomainContext);
   const directory = useLoader(() => Promise.all([listGroups(), listUsers()]), []);
 
   useEffect(() => {
@@ -232,7 +366,7 @@ export function CreatePersonModal({
 
   const handleDetails = (e: React.FormEvent) => {
     e.preventDefault();
-    if (usernameValid && displayName.trim()) setStep("access");
+    if (usernameValid && displayName.trim() && isValidMail(mail)) setStep("access");
   };
 
   const handleCreate = async () => {
@@ -351,19 +485,15 @@ export function CreatePersonModal({
               onChange={(e) => setDisplayName(e.target.value)}
             />
           </div>
-          <div className="form-group">
-            <label htmlFor="person-mail">
-              Work email <span className="optional">recommended</span>
-            </label>
-            <input
-              id="person-mail"
-              type="email"
-              placeholder="jane.doe@company.com"
-              value={mail}
-              onChange={(e) => setMail(e.target.value)}
-            />
-            <p className="field-hint">Apps use this to contact them and to recognise who they are.</p>
-          </div>
+          <MailField
+            id="person-mail"
+            domain={mailDomain}
+            value={mail}
+            onChange={setMail}
+            localPlaceholder={isValidName(username) ? username : "jane.doe"}
+            recommended
+            hint="Apps use this to contact them and to recognise who they are."
+          />
           <div className="form-group">
             <label htmlFor="person-username">Username</label>
             <input
@@ -390,7 +520,7 @@ export function CreatePersonModal({
             <button
               type="submit"
               className="btn btn-primary"
-              disabled={!usernameValid || !displayName.trim()}
+              disabled={!usernameValid || !displayName.trim() || !isValidMail(mail)}
             >
               Next: choose access
               <Icon name="chevronRight" size={16} />
@@ -479,6 +609,7 @@ export function EditPersonModal({
   onSaved: () => void;
 }) {
   const { addToast } = useToast();
+  const mailDomain = useContext(MailDomainContext);
   const [displayName, setDisplayName] = useState(attrVal(user, "displayname"));
   const [mail, setMail] = useState(attrVal(user, "mail"));
   const [saving, setSaving] = useState(false);
@@ -517,10 +648,7 @@ export function EditPersonModal({
             onChange={(e) => setDisplayName(e.target.value)}
           />
         </div>
-        <div className="form-group">
-          <label htmlFor="edit-mail">Work email</label>
-          <input id="edit-mail" type="email" value={mail} onChange={(e) => setMail(e.target.value)} />
-        </div>
+        <MailField id="edit-mail" domain={mailDomain} value={mail} onChange={setMail} />
         <div className="form-group">
           <label>Username</label>
           <input type="text" value={entryName(user)} disabled />
@@ -530,7 +658,11 @@ export function EditPersonModal({
           <button type="button" className="btn btn-secondary" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className="btn btn-primary" disabled={saving || !displayName.trim()}>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={saving || !displayName.trim() || !isValidMail(mail)}
+          >
             {saving ? "Saving…" : "Save changes"}
           </button>
         </div>

@@ -18,6 +18,10 @@ pub struct Config {
     pub oidc_client_secret: Option<String>,
     pub cookie_secret: String,
     pub external_url: String,
+    /// When set, the add-person form asks only for the mailbox name and
+    /// shows this domain after the `@`. A person with a different address
+    /// can still be given a full email.
+    pub default_mail_domain: Option<String>,
 }
 
 impl Config {
@@ -49,6 +53,10 @@ impl Config {
             },
             external_url: std::env::var("EXTERNAL_URL")
                 .unwrap_or_else(|_| "http://localhost:8080".into()),
+            default_mail_domain: match std::env::var("DEFAULT_MAIL_DOMAIN") {
+                Ok(value) if !value.trim().is_empty() => Some(normalize_mail_domain(&value)?),
+                _ => None,
+            },
         };
         config.validate_oidc()?;
         Ok(config)
@@ -80,6 +88,31 @@ impl Config {
     }
 }
 
+/// Accepts `example.com` or `@example.com` and returns a lowercase domain.
+pub fn normalize_mail_domain(raw: &str) -> Result<String> {
+    let domain = raw
+        .trim()
+        .trim_start_matches('@')
+        .trim()
+        .to_ascii_lowercase();
+    let labels: Vec<&str> = domain.split('.').collect();
+    let valid = (2..=253).contains(&domain.len())
+        && labels.len() >= 2
+        && labels.iter().all(|label| {
+            (1..=63).contains(&label.len())
+                && label
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '-')
+                && !label.starts_with('-')
+                && !label.ends_with('-')
+        });
+    if valid {
+        Ok(domain)
+    } else {
+        anyhow::bail!("DEFAULT_MAIL_DOMAIN must look like example.com (got {raw:?})")
+    }
+}
+
 fn generate_cookie_secret() -> String {
     use base64::Engine;
     use ring::rand::SecureRandom;
@@ -88,4 +121,40 @@ fn generate_cookie_secret() -> String {
         .fill(&mut key)
         .expect("system RNG failed");
     base64::engine::general_purpose::STANDARD.encode(key)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::normalize_mail_domain;
+
+    #[test]
+    fn normalize_mail_domain_accepts_a_plain_domain() {
+        assert_eq!(
+            normalize_mail_domain(" SomeCompany.com ").unwrap(),
+            "somecompany.com"
+        );
+        assert_eq!(
+            normalize_mail_domain("@mail.example.co.uk").unwrap(),
+            "mail.example.co.uk"
+        );
+    }
+
+    #[test]
+    fn normalize_mail_domain_rejects_anything_that_is_not_a_domain() {
+        for bad in [
+            "bob@somecompany.com",
+            "localhost",
+            "some company.com",
+            "",
+            "https://example.com",
+            ".com",
+            "example.com.",
+            "-bad.com",
+        ] {
+            assert!(
+                normalize_mail_domain(bad).is_err(),
+                "should reject {bad:?}"
+            );
+        }
+    }
 }

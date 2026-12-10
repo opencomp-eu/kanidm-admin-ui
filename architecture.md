@@ -119,6 +119,7 @@ function isSystemEntry(entry): boolean    // Kanidm built-in group/account (rese
 | `OIDC_ISSUER_URL` | No | Per-client issuer `https://<origin>/oauth2/openid/<client_id>` (validated at startup) |
 | `OIDC_CLIENT_ID` | No | OAuth2 client ID |
 | `OIDC_CLIENT_SECRET` | No | OAuth2 client secret |
+| `DEFAULT_MAIL_DOMAIN` | No | Shared email domain. The person form shows `@domain` already filled in |
 
 ## API Endpoints
 

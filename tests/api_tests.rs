@@ -17,6 +17,7 @@ mod tests {
             oidc_client_secret: None,
             cookie_secret: "dGVzdHNlY3JldHNlY3JldHNlY3JldA==".into(),
             external_url: "http://localhost:8080".into(),
+            default_mail_domain: None,
         }
     }
 

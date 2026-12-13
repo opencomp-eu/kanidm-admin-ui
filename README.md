@@ -13,6 +13,8 @@ Designed so non-technical admins (for example HR) can manage accounts without kn
 - **Groups**: create with members, edit descriptions, manage members; Kanidm's built-in groups are
   hidden by default
 - **Apps (OAuth2)**: connect apps and choose which groups can sign in to each
+- **Languages**: English, Danish and Italian, picked from the sidebar (defaults to the browser's
+  language and is remembered per browser)
 - **Authentication**: OIDC login via Kanidm (or dev-mode bypass)
 - **Single container**: React frontend compiled into the Rust backend
 
@@ -172,6 +174,18 @@ cargo run
 cd frontend
 npm run dev
 ```
+
+### Translations
+
+UI text lives in `frontend/src/i18n/`. `en.ts` is the source; each other language is a file with
+the same keys, type-checked so a missing or misspelled key fails the build. Placeholders such as
+`{name}` must be kept, and keys ending in `_one` / `_other` are singular and plural forms.
+
+To add a language, copy `da.ts` to e.g. `de.ts`, translate the values, and register it in
+`LOCALES` and `CATALOGS` in `frontend/src/i18n/index.tsx`.
+
+Messages that come from the backend (validation errors) are shown as the backend sends them, in
+English.
 
 ## Running with Docker
 

@@ -1,3 +1,5 @@
+import { formattingLocale, t } from "./i18n";
+
 export interface KanidmEntry {
   attrs: Record<string, string[]>;
 }
@@ -27,7 +29,7 @@ export function entryName(entry: KanidmEntry): string {
 }
 
 export function userDisplayName(entry: KanidmEntry): string {
-  return attrVal(entry, "displayname") || attrVal(entry, "name") || "Unknown";
+  return attrVal(entry, "displayname") || attrVal(entry, "name") || t("common.unknown");
 }
 
 /** Kanidm references entries by SPN (`name@domain`); the API accepts the bare name. */
@@ -106,7 +108,7 @@ export function initials(name: string): string {
 }
 
 export function formatDate(date: Date): string {
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(formattingLocale(), {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -114,7 +116,7 @@ export function formatDate(date: Date): string {
 }
 
 export function formatDateTime(date: Date): string {
-  return date.toLocaleString(undefined, {
+  return date.toLocaleString(formattingLocale(), {
     day: "numeric",
     month: "short",
     hour: "2-digit",

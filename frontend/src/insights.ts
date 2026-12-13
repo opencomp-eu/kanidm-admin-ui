@@ -14,6 +14,7 @@ import {
   teamGroupNames,
   userDisplayName,
 } from "./types";
+import { plural, t } from "./i18n";
 
 export interface InsightItem {
   key: string;
@@ -47,8 +48,6 @@ const groupItem = (g: KanidmEntry): InsightItem => ({
   to: `/groups/${encodeURIComponent(entryName(g))}`,
 });
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
 /** Housekeeping suggestions for the home page, most important first. */
 export function buildInsights(
   users: KanidmEntry[],
@@ -76,19 +75,19 @@ export function buildInsights(
       id: "ending-soon",
       tone: "warning",
       icon: "clock",
-      title: `${plural(endingSoon.length, "account ends", "accounts end")} in the next ${SOON_DAYS} days`,
-      description: "These people will lose access automatically. Extend it if they're staying on.",
+      title: plural("insight.endingSoon.title", endingSoon.length, { days: SOON_DAYS }),
+      description: t("insight.endingSoon.description"),
       items: endingSoon.map((u) => {
         const s = accountStatus(u, now);
-        return personItem(u, s.kind === "active" && s.endsAt ? `Ends ${formatDate(s.endsAt)}` : undefined);
+        return personItem(u, s.kind === "active" && s.endsAt ? t("insight.endingSoon.item", { date: formatDate(s.endsAt) }) : undefined);
       }),
     },
     {
       id: "apps-without-access",
       tone: "warning",
       icon: "apps",
-      title: `${plural(appsWithoutAccess.length, "app has", "apps have")} nobody allowed to sign in`,
-      description: "Give a group access so people can start using it.",
+      title: plural("insight.appsWithoutAccess.title", appsWithoutAccess.length),
+      description: t("insight.appsWithoutAccess.description"),
       items: appsWithoutAccess.map((a) => ({
         key: entryName(a),
         label: appDisplayName(a),
@@ -100,35 +99,35 @@ export function buildInsights(
       id: "no-groups",
       tone: "warning",
       icon: "groups",
-      title: `${plural(noGroups.length, "person isn't", "people aren't")} in any group`,
-      description: "Without a group they probably can't use any of your apps yet.",
+      title: plural("insight.noGroups.title", noGroups.length),
+      description: t("insight.noGroups.description"),
       items: noGroups.map((u) => personItem(u)),
     },
     {
       id: "no-email",
       tone: "info",
       icon: "mail",
-      title: `${plural(noEmail.length, "person has", "people have")} no email address`,
-      description: "Many apps need an email to recognise someone. Add one from their profile.",
+      title: plural("insight.noEmail.title", noEmail.length),
+      description: t("insight.noEmail.description"),
       items: noEmail.map((u) => personItem(u)),
     },
     {
       id: "suspended",
       tone: "info",
       icon: "lock",
-      title: `${plural(suspended.length, "account is", "accounts are")} suspended`,
-      description: "If someone has left for good, you can delete their account to keep things tidy.",
+      title: plural("insight.suspended.title", suspended.length),
+      description: t("insight.suspended.description"),
       items: suspended.map((u) => {
         const s = accountStatus(u, now);
-        return personItem(u, s.kind === "suspended" && s.since ? `Since ${formatDate(s.since)}` : undefined);
+        return personItem(u, s.kind === "suspended" && s.since ? t("insight.suspended.item", { date: formatDate(s.since) }) : undefined);
       }),
     },
     {
       id: "empty-groups",
       tone: "info",
       icon: "groups",
-      title: `${plural(emptyGroups.length, "group has", "groups have")} no members`,
-      description: "Add people, or delete groups you no longer need.",
+      title: plural("insight.emptyGroups.title", emptyGroups.length),
+      description: t("insight.emptyGroups.description"),
       items: emptyGroups.map(groupItem),
     },
   ];

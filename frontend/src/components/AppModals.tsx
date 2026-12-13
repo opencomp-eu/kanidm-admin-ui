@@ -6,6 +6,7 @@ import { useToast } from "./Toast";
 import { createOAuth2App, grantAppAccess, listGroups, runForEach } from "../api";
 import { isSystemEntry, isValidName, NAME_PATTERN, suggestName } from "../types";
 import { useLoader } from "../hooks";
+import { useI18n } from "../i18n";
 
 export function CreateAppModal({
   onClose,
@@ -14,6 +15,7 @@ export function CreateAppModal({
   onClose: () => void;
   onCreated: (name: string) => void;
 }) {
+  const { t } = useI18n();
   const { addToast } = useToast();
   const [displayName, setDisplayName] = useState("");
   const [name, setName] = useState("");
@@ -49,20 +51,19 @@ export function CreateAppModal({
       setPartialFailure({ name, groups: failed });
       return;
     }
-    addToast(`${displayName.trim()} is connected`);
+    addToast(t("createApp.connected", { name: displayName.trim() }));
     onCreated(name);
   };
 
   if (partialFailure) {
     return (
-      <Modal title="App connected" onClose={() => onCreated(partialFailure.name)}>
+      <Modal title={t("createApp.connectedTitle")} onClose={() => onCreated(partialFailure.name)}>
         <Banner tone="warning">
-          The app was connected, but these groups couldn't be given access:{" "}
-          {partialFailure.groups.join(", ")}. You can try again from the app's page.
+          {t("createApp.partialFailure", { groups: partialFailure.groups.join(", ") })}
         </Banner>
         <div className="modal-actions">
           <button className="btn btn-primary" onClick={() => onCreated(partialFailure.name)}>
-            Go to app
+            {t("createApp.goToApp")}
           </button>
         </div>
       </Modal>
@@ -71,8 +72,8 @@ export function CreateAppModal({
 
   return (
     <Modal
-      title="Connect an app"
-      description="Let people sign in to another app (like a wiki, chat or file storage) with their company account. You'll usually get these details from whoever set up that app."
+      title={t("createApp.title")}
+      description={t("createApp.description")}
       onClose={onClose}
       size="lg"
     >
@@ -80,19 +81,19 @@ export function CreateAppModal({
       <form onSubmit={handleSubmit}>
         <div className="form-row">
           <div className="form-group">
-            <label htmlFor="app-display">App name</label>
+            <label htmlFor="app-display">{t("createApp.name")}</label>
             <input
               id="app-display"
               type="text"
               required
-              placeholder="e.g. Company Wiki"
+              placeholder={t("createApp.namePlaceholder")}
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
             />
-            <p className="field-hint">Shown to people when they sign in.</p>
+            <p className="field-hint">{t("createApp.nameHint")}</p>
           </div>
           <div className="form-group">
-            <label htmlFor="app-id">Client ID</label>
+            <label htmlFor="app-id">{t("createApp.clientId")}</label>
             <input
               id="app-id"
               type="text"
@@ -106,29 +107,29 @@ export function CreateAppModal({
             />
             <p className={`field-hint${name && !nameValid ? " field-error" : ""}`}>
               {name && !nameValid
-                ? "Use lowercase letters, numbers, dots or dashes, starting with a letter."
-                : "The app's settings will ask for this."}
+                ? t("common.nameRule")
+                : t("createApp.clientIdHint")}
             </p>
           </div>
         </div>
         <div className="form-group">
-          <label htmlFor="app-origin">App address</label>
+          <label htmlFor="app-origin">{t("createApp.address")}</label>
           <input
             id="app-origin"
             type="url"
             required
-            placeholder="https://wiki.company.com"
+            placeholder={t("createApp.addressPlaceholder")}
             value={origin}
             onChange={(e) => setOrigin(e.target.value)}
           />
-          <p className="field-hint">The web address people use to open the app.</p>
+          <p className="field-hint">{t("createApp.addressHint")}</p>
         </div>
         <div className="form-group">
           <label>
-            Who can sign in? <span className="optional">recommended</span>
+            {t("createApp.whoCanSignIn")} <span className="optional">{t("common.recommended")}</span>
           </label>
           <p className="field-hint" style={{ marginTop: 0, marginBottom: 8 }}>
-            Nobody can use the app until at least one group has access.
+            {t("createApp.whoCanSignInHint")}
           </p>
           {groups.loading ? (
             <LoadingState />
@@ -137,22 +138,22 @@ export function CreateAppModal({
               options={groupOptions((groups.data ?? []).filter((g) => !isSystemEntry(g)))}
               selected={accessGroups}
               onChange={setAccessGroups}
-              searchPlaceholder="Search groups…"
-              emptyMessage="No groups yet. Create one first, then give it access."
+              searchPlaceholder={t("common.searchGroups")}
+              emptyMessage={t("createApp.noGroups")}
               maxHeight={180}
             />
           )}
         </div>
         <div className="modal-actions">
           <button type="button" className="btn btn-secondary" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </button>
           <button
             type="submit"
             className="btn btn-primary"
             disabled={creating || !nameValid || !originValid || !displayName.trim()}
           >
-            {creating ? "Connecting…" : "Connect app"}
+            {creating ? t("createApp.connecting") : t("createApp.submit")}
           </button>
         </div>
       </form>

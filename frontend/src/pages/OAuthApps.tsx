@@ -9,9 +9,11 @@ import PageHeader from "../components/PageHeader";
 import SearchInput from "../components/SearchInput";
 import { EmptyState, ErrorBanner, LoadingState } from "../components/States";
 import { CreateAppModal } from "../components/AppModals";
+import { useI18n } from "../i18n";
 
 export default function OAuthApps() {
-  usePageTitle("Apps");
+  const { t } = useI18n();
+  usePageTitle(t("apps.title"));
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [showCreate, setShowCreate] = useState(false);
@@ -24,12 +26,12 @@ export default function OAuthApps() {
   return (
     <div>
       <PageHeader
-        title="Apps"
-        description="Apps people can sign in to with their company account (single sign-on). Choose which groups can use each one."
+        title={t("apps.title")}
+        description={t("apps.description")}
         actions={
           <button className="btn btn-primary" onClick={() => setShowCreate(true)}>
             <Icon name="plus" size={16} />
-            Connect an app
+            {t("apps.connect")}
           </button>
         }
       />
@@ -41,21 +43,21 @@ export default function OAuthApps() {
       ) : (apps ?? []).length === 0 ? (
         <EmptyState
           icon="apps"
-          title="No apps connected yet"
+          title={t("apps.emptyTitle")}
           action={
             <button className="btn btn-primary" onClick={() => setShowCreate(true)}>
               <Icon name="plus" size={16} />
-              Connect your first app
+              {t("apps.connectFirst")}
             </button>
           }
         >
-          Connect tools like a wiki, chat or file storage so people can sign in with one company account.
+          {t("apps.emptyBody")}
         </EmptyState>
       ) : (
         <>
           {(apps ?? []).length > 6 && (
             <div className="toolbar">
-              <SearchInput value={query} onChange={setQuery} placeholder="Search apps…" />
+              <SearchInput value={query} onChange={setQuery} placeholder={t("apps.searchPlaceholder")} />
             </div>
           )}
           <div className="card-grid">
@@ -75,7 +77,7 @@ export default function OAuthApps() {
                     {access.length === 0 ? (
                       <span className="badge badge-warning">
                         <Icon name="alert" size={13} />
-                        Nobody can sign in yet
+                        {t("apps.nobodyYet")}
                       </span>
                     ) : (
                       <span className="muted small">
@@ -88,8 +90,8 @@ export default function OAuthApps() {
             })}
           </div>
           {visible.length === 0 && (
-            <EmptyState icon="search" title="No matching apps">
-              Nothing matches “{query}”.
+            <EmptyState icon="search" title={t("apps.noMatchesTitle")}>
+              {t("common.nothingMatches", { query })}
             </EmptyState>
           )}
         </>

@@ -34,6 +34,7 @@ import StatusBadge from "../components/StatusBadge";
 import { Banner, ErrorBanner, LoadingState } from "../components/States";
 import { useToast } from "../components/Toast";
 import { EditGroupModal } from "../components/GroupModals";
+import { plural, t, tRich, useI18n } from "../i18n";
 
 const MEMBER_SEARCH_THRESHOLD = 8;
 
@@ -45,6 +46,7 @@ type Dialog =
 
 export default function GroupDetail() {
   const { id = "" } = useParams<{ id: string }>();
+  useI18n();
   const navigate = useNavigate();
   const { run } = useAction();
   const { addToast } = useToast();
@@ -61,12 +63,12 @@ export default function GroupDetail() {
     [id],
   );
   const close = () => setDialog(null);
-  usePageTitle(data ? entryName(data[0]) : "Group");
+  usePageTitle(data ? entryName(data[0]) : t("group.pageTitle"));
 
   if (error) {
     return (
       <div>
-        <PageHeader title="Group" back={{ to: "/groups", label: "All groups" }} />
+        <PageHeader title={t("group.pageTitle")} back={{ to: "/groups", label: t("group.allGroups") }} />
         <ErrorBanner error={error} onRetry={reload} />
       </div>
     );
@@ -87,17 +89,17 @@ export default function GroupDetail() {
     const { succeeded, failed } = await runForEach(selected, (m) => addGroupMember(name, m));
     reload();
     if (succeeded.length > 0) {
-      addToast(`Added ${succeeded.length} ${succeeded.length === 1 ? "person" : "people"} to ${name}`);
+      addToast(plural("group.addedMembers", succeeded.length, { group: name }));
     }
     if (failed.length > 0) {
-      addToast(`Couldn't add ${failed.join(", ")}. Please try again.`, "error");
+      addToast(t("group.addMembersFailed", { names: failed.join(", ") }), "error");
     }
   };
 
   return (
     <div>
       <PageHeader
-        back={{ to: "/groups", label: "All groups" }}
+        back={{ to: "/groups", label: t("group.allGroups") }}
         leading={
           <span className="header-icon">
             <Icon name="groups" size={24} />
@@ -106,23 +108,23 @@ export default function GroupDetail() {
         title={
           <span className="title-with-badge">
             {name}
-            {system && <span className="badge badge-neutral">Built-in</span>}
+            {system && <span className="badge badge-neutral">{t("group.builtin")}</span>}
           </span>
         }
         description={
           attrVal(group, "description") || (
-            <span className="muted-italic">No description yet. Add one so others know what it's for.</span>
+            <span className="muted-italic">{t("group.noDescription")}</span>
           )
         }
         actions={
           <>
             <button className="btn btn-secondary" onClick={() => setDialog({ kind: "edit" })}>
               <Icon name="edit" size={16} />
-              Edit
+              {t("common.edit")}
             </button>
             <button className="btn btn-primary" onClick={() => setDialog({ kind: "add-members" })}>
               <Icon name="personAdd" size={16} />
-              Add people
+              {t("group.addPeople")}
             </button>
           </>
         }
@@ -130,30 +132,29 @@ export default function GroupDetail() {
 
       {system && (
         <Banner tone="warning">
-          This is a built-in Kanidm group. It may grant powerful rights (such as managing accounts), so
-          only add people who really need it.
+          {t("group.builtinWarning")}
         </Banner>
       )}
 
       <div className="detail-columns">
         <div className="detail-main">
           <Card
-            title={`Members (${members.length})`}
+            title={t("group.membersTitle", { count: members.length })}
             actions={
               members.length > MEMBER_SEARCH_THRESHOLD ? (
-                <SearchInput value={memberQuery} onChange={setMemberQuery} placeholder="Search members…" />
+                <SearchInput value={memberQuery} onChange={setMemberQuery} placeholder={t("group.searchMembers")} />
               ) : undefined
             }
           >
             {members.length === 0 ? (
               <div className="inline-empty">
-                Nobody is in this group yet.{" "}
+                {t("group.noMembers")}{" "}
                 <button className="link-btn" onClick={() => setDialog({ kind: "add-members" })}>
-                  Add people
+                  {t("group.addPeople")}
                 </button>
               </div>
             ) : visibleMembers.length === 0 ? (
-              <div className="inline-empty">No members match “{memberQuery}”.</div>
+              <div className="inline-empty">{t("group.noMembersMatch", { query: memberQuery })}</div>
             ) : (
               <ul className="row-list">
                 {visibleMembers.map((m) => {
@@ -174,7 +175,7 @@ export default function GroupDetail() {
                           <span>{memberName}</span>
                         )}
                         <span className="muted small">
-                          {isPerson ? attrVal(m, "mail") || memberName : "Group or service account"}
+                          {isPerson ? attrVal(m, "mail") || memberName : t("group.nonPersonMember")}
                         </span>
                       </div>
                       {isPerson && <StatusBadge user={m} />}
@@ -182,7 +183,7 @@ export default function GroupDetail() {
                         className="btn btn-ghost btn-sm"
                         onClick={() => setDialog({ kind: "remove-member", member: m })}
                       >
-                        Remove
+                        {t("common.remove")}
                       </button>
                     </li>
                   );
@@ -193,11 +194,10 @@ export default function GroupDetail() {
         </div>
 
         <div className="detail-side">
-          <Card title="Gives access to" description="Members can sign in to these apps.">
+          <Card title={t("group.givesAccessTo")} description={t("group.givesAccessToDescription")}>
             {grantedApps.length === 0 ? (
               <p className="muted small">
-                No apps yet. Open an app from the <Link to="/oauth2">Apps</Link> page to give this group
-                access.
+                {tRich("group.noApps", { link: <Link to="/oauth2">{t("group.appsLink")}</Link> })}
               </p>
             ) : (
               <ul className="mini-list">
@@ -213,25 +213,25 @@ export default function GroupDetail() {
             )}
           </Card>
 
-          <Card title="Details">
+          <Card title={t("common.details")}>
             <dl className="detail-list">
-              <dt>Name</dt>
+              <dt>{t("group.name")}</dt>
               <dd>{name}</dd>
-              <dt>Members</dt>
+              <dt>{t("group.members")}</dt>
               <dd>{members.length}</dd>
-              <dt>Group ID</dt>
+              <dt>{t("group.groupId")}</dt>
               <dd className="mono small">{attrVal(group, "uuid") || "—"}</dd>
             </dl>
           </Card>
 
           {!system && (
-            <Card title="Delete group" tone="danger">
+            <Card title={t("group.deleteTitle")} tone="danger">
               <div className="danger-row">
                 <p className="muted small">
-                  People stay, but lose anything this group gave them access to.
+                  {t("group.deleteHint")}
                 </p>
                 <button className="btn btn-danger btn-sm" onClick={() => setDialog({ kind: "delete" })}>
-                  Delete
+                  {t("common.delete")}
                 </button>
               </div>
             </Card>
@@ -242,16 +242,16 @@ export default function GroupDetail() {
       {dialog?.kind === "edit" && <EditGroupModal group={group} onClose={close} onSaved={reload} />}
       {dialog?.kind === "add-members" && (
         <PickerModal
-          title={`Add people to ${name}`}
+          title={t("group.addPeopleTitle", { group: name })}
           description={
             grantedApps.length
-              ? `They'll be able to sign in to ${grantedApps.map(appDisplayName).join(", ")}.`
+              ? t("group.addPeopleDescription", { apps: grantedApps.map(appDisplayName).join(", ") })
               : undefined
           }
           options={personOptions(nonMembers)}
-          searchPlaceholder="Search people…"
-          emptyMessage="Everyone is already in this group."
-          confirmLabel={(n) => (n > 1 ? `Add ${n} people` : "Add person")}
+          searchPlaceholder={t("common.searchPeople")}
+          emptyMessage={t("group.everyoneIsMember")}
+          confirmLabel={(n) => plural("group.addPeopleConfirm", n)}
           onConfirm={handleAddMembers}
           onClose={close}
         />
@@ -259,13 +259,13 @@ export default function GroupDetail() {
       {dialog?.kind === "remove-member" && (
         <ConfirmDialog
           open
-          title={`Remove ${userDisplayName(dialog.member)} from ${name}?`}
-          message={<p>They'll lose anything this group gives access to. You can add them back later.</p>}
-          confirmLabel="Remove"
+          title={t("group.removeMemberTitle", { name: userDisplayName(dialog.member), group: name })}
+          message={<p>{t("group.removeMemberMessage")}</p>}
+          confirmLabel={t("common.remove")}
           onConfirm={async () => {
             const ok = await run(
               () => removeGroupMember(name, entryName(dialog.member)),
-              `${userDisplayName(dialog.member)} removed from ${name}`,
+              t("group.removedMember", { name: userDisplayName(dialog.member), group: name }),
             );
             if (ok) {
               close();
@@ -278,17 +278,19 @@ export default function GroupDetail() {
       {dialog?.kind === "delete" && (
         <ConfirmDialog
           open
-          title={`Delete the ${name} group?`}
+          title={t("group.deleteConfirmTitle", { group: name })}
           message={
             <p>
-              The {members.length} {members.length === 1 ? "person" : "people"} in it keep their accounts,
-              but lose anything this group gave them access to
-              {grantedApps.length ? `, including ${grantedApps.map(appDisplayName).join(", ")}` : ""}.
+              {grantedApps.length
+                ? plural("group.deleteMessageApps", members.length, {
+                    apps: grantedApps.map(appDisplayName).join(", "),
+                  })
+                : plural("group.deleteMessage", members.length)}
             </p>
           }
-          confirmLabel="Delete group"
+          confirmLabel={t("group.deleteConfirm")}
           onConfirm={async () => {
-            const ok = await run(() => deleteGroup(name), `The ${name} group was deleted`);
+            const ok = await run(() => deleteGroup(name), t("group.deleted", { group: name }));
             if (ok) navigate("/groups");
           }}
           onCancel={close}

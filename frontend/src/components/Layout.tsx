@@ -9,13 +9,35 @@ import Icon from "./Icon";
 import type { IconName } from "./Icon";
 import Avatar from "./Avatar";
 import { LoadingState } from "./States";
+import { LOCALES, useI18n } from "../i18n";
+import type { Locale, MessageKey } from "../i18n";
 
-const LINKS: { to: string; label: string; icon: IconName }[] = [
-  { to: "/", label: "Home", icon: "home" },
-  { to: "/users", label: "People", icon: "people" },
-  { to: "/groups", label: "Groups", icon: "groups" },
-  { to: "/oauth2", label: "Apps", icon: "apps" },
+const LINKS: { to: string; label: MessageKey; icon: IconName }[] = [
+  { to: "/", label: "nav.home", icon: "home" },
+  { to: "/users", label: "nav.people", icon: "people" },
+  { to: "/groups", label: "nav.groups", icon: "groups" },
+  { to: "/oauth2", label: "nav.apps", icon: "apps" },
 ];
+
+function LanguagePicker() {
+  const { locale, setLocale, t } = useI18n();
+  return (
+    <label className="language-picker" title={t("shell.language")}>
+      <Icon name="globe" size={16} />
+      <select
+        value={locale}
+        onChange={(e) => setLocale(e.target.value as Locale)}
+        aria-label={t("shell.language")}
+      >
+        {Object.entries(LOCALES).map(([code, name]) => (
+          <option key={code} value={code} lang={code}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
 
 export default function Layout() {
   const [user, setUser] = useState<KanidmEntry | null>(null);
@@ -23,6 +45,7 @@ export default function Layout() {
   const location = useLocation();
   const navigate = useNavigate();
   const { toasts, addToast, removeToast } = useToasts();
+  const { t } = useI18n();
 
   useEffect(() => {
     getWhoami()
@@ -43,7 +66,7 @@ export default function Layout() {
   if (!user) {
     return (
       <div className="fullscreen-center">
-        <LoadingState label="Signing you in…" />
+        <LoadingState label={t("shell.signingIn")} />
       </div>
     );
   }
@@ -58,11 +81,11 @@ export default function Layout() {
                 <Icon name="shield" size={18} />
               </span>
               <div>
-                <div className="brand-name">Accounts</div>
-                <div className="brand-sub">People &amp; access</div>
+                <div className="brand-name">{t("shell.brandName")}</div>
+                <div className="brand-sub">{t("shell.brandSub")}</div>
               </div>
             </div>
-            <nav aria-label="Main">
+            <nav aria-label={t("nav.main")}>
               {LINKS.map((l) => (
                 <NavLink
                   key={l.to}
@@ -71,17 +94,18 @@ export default function Layout() {
                   className={({ isActive }) => `nav-link${isActive ? " active" : ""}`}
                 >
                   <Icon name={l.icon} size={18} />
-                  <span>{l.label}</span>
+                  <span>{t(l.label)}</span>
                 </NavLink>
               ))}
             </nav>
+            <LanguagePicker />
             <div className="sidebar-user">
               <Avatar name={userDisplayName(user)} seed={attrVal(user, "name")} size="sm" />
               <div className="sidebar-user-text">
                 <div className="sidebar-user-name">{userDisplayName(user)}</div>
-                <div className="sidebar-user-sub">Administrator</div>
+                <div className="sidebar-user-sub">{t("shell.administrator")}</div>
               </div>
-              <button className="icon-btn" onClick={handleSignOut} title="Sign out" aria-label="Sign out">
+              <button className="icon-btn" onClick={handleSignOut} title={t("shell.signOut")} aria-label={t("shell.signOut")}>
                 <Icon name="logout" size={18} />
               </button>
             </div>

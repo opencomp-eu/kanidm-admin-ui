@@ -229,8 +229,23 @@ p + p {
   color: var(--primary-text);
 }
 
-.sidebar-user {
+.language-picker {
   margin-top: auto;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  color: var(--text-muted);
+}
+.language-picker select {
+  flex: 1;
+  width: auto;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+.sidebar-user {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -302,6 +317,14 @@ p + p {
   }
   .nav-link {
     padding: 8px 10px;
+  }
+  .language-picker {
+    margin: 0;
+    padding: 0;
+  }
+  .language-picker select {
+    flex: none;
+    padding: 6px 8px;
   }
   .sidebar-user {
     margin: 0;

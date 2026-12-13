@@ -12,6 +12,7 @@ import {
 import Avatar from "./Avatar";
 import Icon from "./Icon";
 import SearchInput from "./SearchInput";
+import { plural, t, useI18n } from "../i18n";
 
 export interface PickerOption {
   id: string;
@@ -25,7 +26,7 @@ export function personOptions(users: KanidmEntry[]): PickerOption[] {
     .map((u) => ({
       id: entryName(u),
       label: userDisplayName(u),
-      sublabel: [attrVal(u, "mail") || entryName(u), isSuspended(u) ? "suspended" : ""]
+      sublabel: [attrVal(u, "mail") || entryName(u), isSuspended(u) ? t("status.suspendedLower") : ""]
         .filter(Boolean)
         .join(" · "),
       leading: <Avatar name={userDisplayName(u)} seed={entryName(u)} size="sm" />,
@@ -41,7 +42,7 @@ export function groupOptions(groups: KanidmEntry[]): PickerOption[] {
         id: entryName(g),
         label: entryName(g),
         sublabel:
-          attrVal(g, "description") || `${count} ${count === 1 ? "member" : "members"}`,
+          attrVal(g, "description") || plural("common.members", count),
         leading: (
           <span className="option-icon">
             <Icon name="groups" size={16} />
@@ -70,6 +71,7 @@ export default function PickerList({
   emptyMessage: string;
   maxHeight?: number;
 }) {
+  useI18n();
   const [query, setQuery] = useState("");
   const visible = options.filter((o) => matchesQuery(query, o.label, o.sublabel ?? "", o.id));
 
@@ -85,7 +87,7 @@ export default function PickerList({
         {options.length === 0 ? (
           <li className="picker-empty">{emptyMessage}</li>
         ) : visible.length === 0 ? (
-          <li className="picker-empty">Nothing matches “{query}”.</li>
+          <li className="picker-empty">{t("common.nothingMatches", { query })}</li>
         ) : (
           visible.map((o) => {
             const isSelected = selected.includes(o.id);
@@ -114,9 +116,9 @@ export default function PickerList({
       </ul>
       {multiple && selected.length > 0 && (
         <div className="picker-footer">
-          {selected.length} selected
+          {t("common.selected", { count: selected.length })}
           <button type="button" className="link-btn" onClick={() => onChange([])}>
-            Clear
+            {t("common.clear")}
           </button>
         </div>
       )}

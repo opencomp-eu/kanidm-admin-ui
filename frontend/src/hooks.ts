@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { friendlyError } from "./api";
 import { useToast } from "./components/Toast";
+import { t, useI18n } from "./i18n";
 
 export function usePageTitle(title?: string) {
+  const { locale } = useI18n();
   useEffect(() => {
-    document.title = title ? `${title} · Kanidm Admin` : "Kanidm Admin";
-  }, [title]);
+    const appTitle = t("shell.title");
+    document.title = title ? `${title} · ${appTitle}` : appTitle;
+  }, [title, locale]);
 }
 
 /**

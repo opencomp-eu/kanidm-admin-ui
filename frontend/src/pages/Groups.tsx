@@ -19,6 +19,7 @@ import PageHeader from "../components/PageHeader";
 import SearchInput from "../components/SearchInput";
 import { Banner, EmptyState, ErrorBanner, LoadingState } from "../components/States";
 import { CreateGroupModal } from "../components/GroupModals";
+import { plural, useI18n } from "../i18n";
 
 const AVATAR_STACK_LIMIT = 4;
 
@@ -31,6 +32,7 @@ function GroupCard({
   displayNames: Map<string, string>;
   appNames: string[];
 }) {
+  const { t } = useI18n();
   const name = entryName(group);
   const members = groupMemberNames(group);
   return (
@@ -42,7 +44,7 @@ function GroupCard({
         <span className="group-card-name">{name}</span>
       </div>
       <p className="group-card-description">
-        {attrVal(group, "description") || <span className="muted-italic">No description</span>}
+        {attrVal(group, "description") || <span className="muted-italic">{t("groups.noDescription")}</span>}
       </p>
       {appNames.length > 0 && (
         <p className="group-card-apps">
@@ -57,7 +59,7 @@ function GroupCard({
           ))}
         </div>
         <span className="muted small">
-          {members.length === 0 ? "No members" : `${members.length} ${members.length === 1 ? "member" : "members"}`}
+          {members.length === 0 ? t("groups.noMembers") : plural("common.members", members.length)}
         </span>
       </div>
     </Link>
@@ -65,7 +67,8 @@ function GroupCard({
 }
 
 export default function Groups() {
-  usePageTitle("Groups");
+  const { t } = useI18n();
+  usePageTitle(t("groups.title"));
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [showSystem, setShowSystem] = useState(false);
@@ -111,12 +114,12 @@ export default function Groups() {
   return (
     <div>
       <PageHeader
-        title="Groups"
-        description="Put people in groups (teams, departments, projects) and give each group access to the apps it needs."
+        title={t("groups.title")}
+        description={t("groups.description")}
         actions={
           <button className="btn btn-primary" onClick={() => setShowCreate(true)}>
             <Icon name="plus" size={16} />
-            Create a group
+            {t("groups.create")}
           </button>
         }
       />
@@ -124,12 +127,12 @@ export default function Groups() {
       {error !== null && <ErrorBanner error={error} onRetry={reload} />}
 
       <div className="toolbar">
-        <SearchInput value={query} onChange={setQuery} placeholder="Search groups…" />
+        <SearchInput value={query} onChange={setQuery} placeholder={t("common.searchGroups")} />
         {systemTotal > 0 && (
           <label className="toggle">
             <input type="checkbox" checked={showSystem} onChange={(e) => setShowSystem(e.target.checked)} />
             <span className="toggle-track" aria-hidden="true" />
-            Show built-in groups ({systemTotal})
+            {t("groups.showBuiltin", { count: systemTotal })}
           </label>
         )}
       </div>
@@ -141,30 +144,29 @@ export default function Groups() {
           {orgGroups.length > 0 ? (
             renderGrid(orgGroups)
           ) : query ? (
-            <EmptyState icon="search" title="No matching groups">
-              Nothing matches “{query}”. Try a different search.
+            <EmptyState icon="search" title={t("groups.noMatchesTitle")}>
+              {t("groups.noMatchesBody", { query })}
             </EmptyState>
           ) : (
             <EmptyState
               icon="groups"
-              title="No groups yet"
+              title={t("groups.emptyTitle")}
               action={
                 <button className="btn btn-primary" onClick={() => setShowCreate(true)}>
                   <Icon name="plus" size={16} />
-                  Create your first group
+                  {t("groups.createFirst")}
                 </button>
               }
             >
-              Groups make it easy to give a whole team access at once, and to see who has access to what.
+              {t("groups.emptyBody")}
             </EmptyState>
           )}
 
           {showSystem && systemGroups.length > 0 && (
             <section className="system-section">
-              <h2>Built-in Kanidm groups</h2>
+              <h2>{t("groups.builtinTitle")}</h2>
               <Banner tone="warning">
-                These groups come with Kanidm and control things like admin rights. Only change them if you
-                know exactly what they do.
+                {t("groups.builtinWarning")}
               </Banner>
               {renderGrid(systemGroups)}
             </section>

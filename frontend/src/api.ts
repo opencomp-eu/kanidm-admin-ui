@@ -1,4 +1,5 @@
 import type { KanidmEntry, ResetLink, WhoamiResponse } from "./types";
+import { t } from "./i18n";
 
 const BASE = "/api";
 
@@ -48,37 +49,37 @@ export function friendlyError(error: unknown): FriendlyError {
   if (!(error instanceof ApiError)) {
     if (error instanceof TypeError) {
       return {
-        message: "We couldn't reach the server. Check your connection and try again.",
+        message: t("error.network"),
         detail: error.message,
       };
     }
-    return { message: "Something went wrong. Please try again.", detail: String(error) };
+    return { message: t("error.generic"), detail: String(error) };
   }
   const { status, detail } = error;
   const text = detail.toLowerCase();
   if (text.includes("attrunique") || text.includes("duplicate") || text.includes("already exists")) {
-    return { message: "That name is already in use. Please choose a different one.", detail };
+    return { message: t("error.duplicate"), detail };
   }
   if (status === 403 || text.includes("accessdenied") || text.includes("403")) {
     return {
-      message:
-        "The admin service isn't allowed to do this. Ask whoever manages your Kanidm server to check its permissions.",
+      message: t("error.forbidden"),
       detail,
     };
   }
   if (status === 404) {
-    return { message: "We couldn't find that. It may have been renamed or deleted.", detail };
+    return { message: t("error.notFound"), detail };
   }
+  // The backend's own validation messages are passed through untranslated.
   if (status === 400) {
     return { message: detail.charAt(0).toUpperCase() + detail.slice(1) + "." };
   }
   if (text.includes("schemaviolation") || text.includes("invalid")) {
     return {
-      message: "Kanidm didn't accept some of these details. Please check them and try again.",
+      message: t("error.invalid"),
       detail,
     };
   }
-  return { message: "Something went wrong. Please try again.", detail };
+  return { message: t("error.generic"), detail };
 }
 
 // Auth

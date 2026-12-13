@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import Modal from "./Modal";
 import PickerList from "./PickerList";
 import type { PickerOption } from "./PickerList";
+import { useI18n } from "../i18n";
 
 /** A modal that asks the admin to choose from a searchable list, then confirms. */
 export default function PickerModal({
@@ -27,6 +28,7 @@ export default function PickerModal({
   onConfirm: (selected: string[]) => Promise<boolean | void> | boolean | void;
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
@@ -52,14 +54,14 @@ export default function PickerModal({
       />
       <div className="modal-actions">
         <button className="btn btn-secondary" onClick={onClose} disabled={busy}>
-          Cancel
+          {t("common.cancel")}
         </button>
         <button
           className="btn btn-primary"
           onClick={handleConfirm}
           disabled={busy || selected.length === 0}
         >
-          {busy ? "Working…" : confirmLabel(selected.length)}
+          {busy ? t("common.working") : confirmLabel(selected.length)}
         </button>
       </div>
     </Modal>

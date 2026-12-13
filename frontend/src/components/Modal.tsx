@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import Icon from "./Icon";
+import { useI18n } from "../i18n";
 
 export default function Modal({
   title,
@@ -15,6 +16,7 @@ export default function Modal({
   size?: "md" | "lg";
   children: ReactNode;
 }) {
+  const { t } = useI18n();
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -53,7 +55,7 @@ export default function Modal({
             <h2>{title}</h2>
             {description && <p className="modal-description">{description}</p>}
           </div>
-          <button className="icon-btn" onClick={onClose} aria-label="Close">
+          <button className="icon-btn" onClick={onClose} aria-label={t("common.close")}>
             <Icon name="close" size={18} />
           </button>
         </div>

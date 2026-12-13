@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useState } from "react";
 import Icon from "./Icon";
+import { useI18n } from "../i18n";
 
 export interface Toast {
   id: number;
@@ -48,16 +49,17 @@ export default function ToastContainer({
   toasts: Toast[];
   onRemove: (id: number) => void;
 }) {
+  const { t } = useI18n();
   return (
     <div className="toast-container" role="status" aria-live="polite">
-      {toasts.map((t) => (
-        <div key={t.id} className={`toast toast-${t.type}`}>
-          <Icon name={t.type === "success" ? "check" : "alert"} size={18} />
-          <span>{t.message}</span>
+      {toasts.map((toast) => (
+        <div key={toast.id} className={`toast toast-${toast.type}`}>
+          <Icon name={toast.type === "success" ? "check" : "alert"} size={18} />
+          <span>{toast.message}</span>
           <button
             className="icon-btn"
-            onClick={() => onRemove(t.id)}
-            aria-label="Dismiss"
+            onClick={() => onRemove(toast.id)}
+            aria-label={t("common.dismiss")}
           >
             <Icon name="close" size={14} />
           </button>

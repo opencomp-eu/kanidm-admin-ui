@@ -7,6 +7,7 @@ import { addGroupMember, createGroup, listUsers, runForEach, updateGroup } from 
 import type { KanidmEntry } from "../types";
 import { attrVal, entryName, isValidName, NAME_PATTERN, suggestName } from "../types";
 import { useLoader } from "../hooks";
+import { plural, useI18n } from "../i18n";
 
 export function CreateGroupModal({
   onClose,
@@ -15,6 +16,7 @@ export function CreateGroupModal({
   onClose: () => void;
   onCreated: (name: string) => void;
 }) {
+  const { t } = useI18n();
   const { addToast } = useToast();
   const [label, setLabel] = useState("");
   const [name, setName] = useState("");
@@ -50,9 +52,7 @@ export function CreateGroupModal({
       return;
     }
     addToast(
-      members.length
-        ? `Group created with ${members.length} ${members.length === 1 ? "person" : "people"}`
-        : "Group created",
+      members.length ? plural("createGroup.createdWith", members.length) : t("createGroup.created"),
     );
     finish();
   };
@@ -64,14 +64,13 @@ export function CreateGroupModal({
 
   if (partialFailure.length > 0) {
     return (
-      <Modal title="Group created" onClose={finish}>
+      <Modal title={t("createGroup.created")} onClose={finish}>
         <Banner tone="warning">
-          The group was created, but these people couldn't be added: {partialFailure.join(", ")}.
-          You can add them from the group page.
+          {t("createGroup.partialFailure", { names: partialFailure.join(", ") })}
         </Banner>
         <div className="modal-actions">
           <button className="btn btn-primary" onClick={finish}>
-            Go to group
+            {t("createGroup.goToGroup")}
           </button>
         </div>
       </Modal>
@@ -80,8 +79,8 @@ export function CreateGroupModal({
 
   return (
     <Modal
-      title="Create a group"
-      description="Groups bundle people together, for example a team, department or project, so you can give them access in one go."
+      title={t("createGroup.title")}
+      description={t("createGroup.description")}
       onClose={onClose}
       size="lg"
     >
@@ -89,23 +88,23 @@ export function CreateGroupModal({
       <form onSubmit={handleSubmit}>
         <div className="form-row">
           <div className="form-group">
-            <label htmlFor="group-label">What is this group for?</label>
+            <label htmlFor="group-label">{t("createGroup.purpose")}</label>
             <input
               id="group-label"
               type="text"
-              placeholder="e.g. Marketing team"
+              placeholder={t("createGroup.purposePlaceholder")}
               value={label}
               onChange={(e) => setLabel(e.target.value)}
             />
           </div>
           <div className="form-group">
-            <label htmlFor="group-name">Group name</label>
+            <label htmlFor="group-name">{t("createGroup.name")}</label>
             <input
               id="group-name"
               type="text"
               required
               pattern={NAME_PATTERN}
-              placeholder="marketing-team"
+              placeholder={t("createGroup.namePlaceholder")}
               value={name}
               onChange={(e) => {
                 setName(e.target.value.toLowerCase());
@@ -114,26 +113,26 @@ export function CreateGroupModal({
             />
             <p className={`field-hint${name && !nameValid ? " field-error" : ""}`}>
               {name && !nameValid
-                ? "Use lowercase letters, numbers, dots or dashes, starting with a letter."
-                : "A short, unique name used behind the scenes."}
+                ? t("common.nameRule")
+                : t("createGroup.nameHint")}
             </p>
           </div>
         </div>
         <div className="form-group">
           <label htmlFor="group-description">
-            Description <span className="optional">optional</span>
+            {t("createGroup.descriptionLabel")} <span className="optional">{t("common.optional")}</span>
           </label>
           <input
             id="group-description"
             type="text"
-            placeholder="Who belongs here and what it gives access to"
+            placeholder={t("createGroup.descriptionPlaceholder")}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
         </div>
         <div className="form-group">
           <label>
-            Add people now <span className="optional">optional</span>
+            {t("createGroup.addPeople")} <span className="optional">{t("common.optional")}</span>
           </label>
           {users.loading ? (
             <LoadingState />
@@ -142,18 +141,18 @@ export function CreateGroupModal({
               options={personOptions(users.data ?? [])}
               selected={members}
               onChange={setMembers}
-              searchPlaceholder="Search people…"
-              emptyMessage="There's nobody to add yet."
+              searchPlaceholder={t("common.searchPeople")}
+              emptyMessage={t("createGroup.nobodyToAdd")}
               maxHeight={200}
             />
           )}
         </div>
         <div className="modal-actions">
           <button type="button" className="btn btn-secondary" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </button>
           <button type="submit" className="btn btn-primary" disabled={creating || !nameValid}>
-            {creating ? "Creating…" : "Create group"}
+            {creating ? t("common.creating") : t("createGroup.submit")}
           </button>
         </div>
       </form>
@@ -170,6 +169,7 @@ export function EditGroupModal({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const { t } = useI18n();
   const { addToast } = useToast();
   const [description, setDescription] = useState(attrVal(group, "description"));
   const [saving, setSaving] = useState(false);
@@ -181,7 +181,7 @@ export function EditGroupModal({
     setError(null);
     try {
       await updateGroup(entryName(group), { description: description.trim() || undefined });
-      addToast("Group updated");
+      addToast(t("editGroup.updated"));
       onSaved();
       onClose();
     } catch (err) {
@@ -192,29 +192,29 @@ export function EditGroupModal({
   };
 
   return (
-    <Modal title="Edit group" onClose={onClose}>
+    <Modal title={t("editGroup.title")} onClose={onClose}>
       {error !== null && <ErrorBanner error={error} />}
       <form onSubmit={handleSubmit}>
         <div className="form-group">
-          <label>Group name</label>
+          <label>{t("createGroup.name")}</label>
           <input type="text" value={entryName(group)} disabled />
         </div>
         <div className="form-group">
-          <label htmlFor="edit-group-description">Description</label>
+          <label htmlFor="edit-group-description">{t("createGroup.descriptionLabel")}</label>
           <input
             id="edit-group-description"
             type="text"
-            placeholder="Who belongs here and what it gives access to"
+            placeholder={t("createGroup.descriptionPlaceholder")}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
         </div>
         <div className="modal-actions">
           <button type="button" className="btn btn-secondary" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </button>
           <button type="submit" className="btn btn-primary" disabled={saving}>
-            {saving ? "Saving…" : "Save changes"}
+            {saving ? t("common.saving") : t("common.saveChanges")}
           </button>
         </div>
       </form>

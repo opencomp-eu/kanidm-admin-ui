@@ -29,6 +29,7 @@ import StatusBadge from "../components/StatusBadge";
 import { ErrorBanner, LoadingState } from "../components/States";
 import { CreatePersonModal, SetupLinkModal } from "../components/UserModals";
 import { CreateGroupModal } from "../components/GroupModals";
+import { plural, t, tRich, useI18n } from "../i18n";
 
 const TOP_GROUPS_LIMIT = 5;
 const SEARCH_RESULTS_LIMIT = 6;
@@ -41,11 +42,11 @@ type Dialog =
   | { kind: "setup-link"; user: KanidmEntry }
   | { kind: "confirm-offboard"; user: KanidmEntry };
 
-function greeting(now = new Date()): string {
+function greeting(name: string, now = new Date()): string {
   const hour = now.getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
+  if (hour < 12) return t("dashboard.goodMorning", { name });
+  if (hour < 18) return t("dashboard.goodAfternoon", { name });
+  return t("dashboard.goodEvening", { name });
 }
 
 function QuickAction({
@@ -73,6 +74,7 @@ function QuickAction({
 }
 
 function HomeSearch({ users, groups }: { users: KanidmEntry[]; groups: KanidmEntry[] }) {
+  useI18n();
   const [query, setQuery] = useState("");
   const people = users
     .filter((u) => matchesQuery(query, userDisplayName(u), entryName(u), attrVal(u, "mail")))
@@ -87,12 +89,12 @@ function HomeSearch({ users, groups }: { users: KanidmEntry[]; groups: KanidmEnt
       <SearchInput
         value={query}
         onChange={setQuery}
-        placeholder="Find a person or group by name, username or email…"
+        placeholder={t("dashboard.searchPlaceholder")}
       />
       {hasQuery && (
         <div className="search-results">
           {people.length === 0 && matchingGroups.length === 0 ? (
-            <div className="search-empty">Nobody or nothing matches “{query}”.</div>
+            <div className="search-empty">{t("dashboard.searchEmpty", { query })}</div>
           ) : (
             <>
               {people.map((u) => (
@@ -112,7 +114,7 @@ function HomeSearch({ users, groups }: { users: KanidmEntry[]; groups: KanidmEnt
                   </span>
                   <span className="search-result-text">
                     <span>{entryName(g)}</span>
-                    <span className="muted">Group · {groupMemberNames(g).length} members</span>
+                    <span className="muted">{plural("dashboard.groupResult", groupMemberNames(g).length)}</span>
                   </span>
                 </Link>
               ))}
@@ -125,7 +127,8 @@ function HomeSearch({ users, groups }: { users: KanidmEntry[]; groups: KanidmEnt
 }
 
 export default function Dashboard() {
-  usePageTitle("Home");
+  useI18n();
+  usePageTitle(t("nav.home"));
   const me = useOutletContext<KanidmEntry>();
   const navigate = useNavigate();
   const { run } = useAction();
@@ -136,10 +139,10 @@ export default function Dashboard() {
   );
   const close = () => setDialog(null);
 
-  const firstName = userDisplayName(me).split(" ")[0];
+  const firstName = userDisplayName(me).split(" ")[0] ?? "";
 
   if (error) return <ErrorBanner error={error} onRetry={reload} />;
-  if (!data) return <LoadingState label="Gathering an overview…" />;
+  if (!data) return <LoadingState label={t("dashboard.loading")} />;
 
   const [users, groups, apps] = data;
   const systemNames = systemGroupNameSet(groups);
@@ -160,40 +163,36 @@ export default function Dashboard() {
     <div className="dashboard">
       <section className="hero">
         <div>
-          <h1>
-            {greeting()}, {firstName}
-          </h1>
-          <p className="page-description">
-            Here's an overview of your organisation's accounts and anything that needs a look.
-          </p>
+          <h1>{greeting(firstName)}</h1>
+          <p className="page-description">{t("dashboard.intro")}</p>
         </div>
         <HomeSearch users={users} groups={orgGroups} />
       </section>
 
-      <section className="quick-actions" aria-label="Quick actions">
+      <section className="quick-actions" aria-label={t("dashboard.quickActions")}>
         <QuickAction
           primary
           icon="personAdd"
-          title="Add a person"
-          description="Set up an account for a new starter"
+          title={t("dashboard.addPerson")}
+          description={t("dashboard.addPersonDescription")}
           onClick={() => setDialog({ kind: "create-person" })}
         />
         <QuickAction
           icon="key"
-          title="Send a sign-in link"
-          description="For a forgotten password or lost device"
+          title={t("dashboard.sendLink")}
+          description={t("dashboard.sendLinkDescription")}
           onClick={() => setDialog({ kind: "pick-link" })}
         />
         <QuickAction
           icon="personOff"
-          title="Offboard someone"
-          description="Suspend access for a leaver"
+          title={t("dashboard.offboard")}
+          description={t("dashboard.offboardDescription")}
           onClick={() => setDialog({ kind: "pick-offboard" })}
         />
         <QuickAction
           icon="groups"
-          title="Create a group"
-          description="Organise a team or department"
+          title={t("dashboard.createGroup")}
+          description={t("dashboard.createGroupDescription")}
           onClick={() => setDialog({ kind: "create-group" })}
         />
       </section>
@@ -204,44 +203,42 @@ export default function Dashboard() {
             <Icon name="people" size={20} />
           </span>
           <span className="stat-value">{activeUsers.length}</span>
-          <span className="stat-label">Active {activeUsers.length === 1 ? "person" : "people"}</span>
-          {suspendedCount > 0 && <span className="stat-sub">{suspendedCount} suspended</span>}
+          <span className="stat-label">{plural("dashboard.activePeople", activeUsers.length)}</span>
+          {suspendedCount > 0 && <span className="stat-sub">{t("dashboard.suspendedCount", { count: suspendedCount })}</span>}
         </Link>
         <Link to="/groups" className="stat-card">
           <span className="stat-icon stat-icon-groups">
             <Icon name="groups" size={20} />
           </span>
           <span className="stat-value">{orgGroups.length}</span>
-          <span className="stat-label">{orgGroups.length === 1 ? "Group" : "Groups"}</span>
+          <span className="stat-label">{plural("dashboard.groups", orgGroups.length)}</span>
         </Link>
         <Link to="/oauth2" className="stat-card">
           <span className="stat-icon stat-icon-apps">
             <Icon name="apps" size={20} />
           </span>
           <span className="stat-value">{apps.length}</span>
-          <span className="stat-label">Connected {apps.length === 1 ? "app" : "apps"}</span>
+          <span className="stat-label">{plural("dashboard.connectedApps", apps.length)}</span>
         </Link>
         <div className="stat-card">
           <span className="stat-icon stat-icon-health">
             <Icon name="check" size={20} />
           </span>
           <span className="stat-value">{health}%</span>
-          <span className="stat-label">Profiles complete</span>
+          <span className="stat-label">{t("dashboard.profilesComplete")}</span>
           <div className="meter" aria-hidden="true">
             <div className="meter-fill" style={{ width: `${health}%` }} />
           </div>
           <span className="stat-sub">
-            {fullySetUp} of {activeUsers.length} have an email and a group
+            {t("dashboard.profilesCompleteSub", { done: fullySetUp, total: activeUsers.length })}
           </span>
         </div>
       </section>
 
       <div className="dash-columns">
         <Card
-          title="Suggested actions"
-          description={
-            insights.length ? "A few things that could use your attention." : undefined
-          }
+          title={t("dashboard.suggestedActions")}
+          description={insights.length ? t("dashboard.suggestedActionsDescription") : undefined}
         >
           {users.length === 0 ? (
             <div className="all-clear">
@@ -249,10 +246,8 @@ export default function Dashboard() {
                 <Icon name="sparkles" size={20} />
               </span>
               <div>
-                <strong>Welcome! Let's add your first person.</strong>
-                <div className="muted">
-                  Create an account, choose their groups, and send them a link to set up their sign-in.
-                </div>
+                <strong>{t("dashboard.welcomeTitle")}</strong>
+                <div className="muted">{t("dashboard.welcomeBody")}</div>
               </div>
             </div>
           ) : insights.length === 0 ? (
@@ -261,10 +256,8 @@ export default function Dashboard() {
                 <Icon name="check" size={20} />
               </span>
               <div>
-                <strong>Everything looks tidy.</strong>
-                <div className="muted">
-                  Everyone has an email and a group, and every app has people who can use it.
-                </div>
+                <strong>{t("dashboard.tidyTitle")}</strong>
+                <div className="muted">{t("dashboard.tidyBody")}</div>
               </div>
             </div>
           ) : (
@@ -278,15 +271,15 @@ export default function Dashboard() {
 
         <div className="dash-side">
           <Card
-            title="Biggest groups"
+            title={t("dashboard.biggestGroups")}
             actions={
               <Link to="/groups" className="link-subtle">
-                View all
+                {t("dashboard.viewAll")}
               </Link>
             }
           >
             {topGroups.length === 0 ? (
-              <p className="muted small">No groups yet.</p>
+              <p className="muted small">{t("dashboard.noGroups")}</p>
             ) : (
               <ul className="group-bars">
                 {topGroups.map((g) => {
@@ -307,17 +300,18 @@ export default function Dashboard() {
             )}
           </Card>
           <Card
-            title="Connected apps"
+            title={t("dashboard.connectedAppsTitle")}
             actions={
               <Link to="/oauth2" className="link-subtle">
-                Manage
+                {t("dashboard.manage")}
               </Link>
             }
           >
             {apps.length === 0 ? (
               <p className="muted small">
-                No apps yet. <Link to="/oauth2">Connect one</Link> so people can sign in with their
-                company account.
+                {tRich("dashboard.noApps", {
+                  link: <Link to="/oauth2">{t("dashboard.connectOne")}</Link>,
+                })}
               </p>
             ) : (
               <ul className="mini-list">
@@ -344,13 +338,13 @@ export default function Dashboard() {
       )}
       {dialog?.kind === "pick-link" && (
         <PickerModal
-          title="Send a sign-in link"
-          description="Choose who needs help signing in. You'll get a one-time link to send them."
+          title={t("dashboard.sendLink")}
+          description={t("dashboard.pickLinkDescription")}
           options={personOptions(activeUsers)}
           multiple={false}
-          searchPlaceholder="Search people…"
-          emptyMessage="There's nobody here yet."
-          confirmLabel={() => "Create link"}
+          searchPlaceholder={t("common.searchPeople")}
+          emptyMessage={t("dashboard.nobodyYet")}
+          confirmLabel={() => t("dashboard.createLink")}
           onConfirm={([name]) => {
             const user = users.find((u) => entryName(u) === name);
             if (user) setDialog({ kind: "setup-link", user });
@@ -362,13 +356,13 @@ export default function Dashboard() {
       {dialog?.kind === "setup-link" && <SetupLinkModal user={dialog.user} onClose={close} />}
       {dialog?.kind === "pick-offboard" && (
         <PickerModal
-          title="Offboard someone"
-          description="Choose who is leaving. Their access is suspended straight away, and nothing is deleted."
+          title={t("dashboard.offboard")}
+          description={t("dashboard.offboardPickDescription")}
           options={personOptions(activeUsers)}
           multiple={false}
-          searchPlaceholder="Search people…"
-          emptyMessage="There's nobody active to offboard."
-          confirmLabel={() => "Continue"}
+          searchPlaceholder={t("common.searchPeople")}
+          emptyMessage={t("dashboard.nobodyToOffboard")}
+          confirmLabel={() => t("common.continue")}
           onConfirm={([name]) => {
             const user = users.find((u) => entryName(u) === name);
             if (user) setDialog({ kind: "confirm-offboard", user });
@@ -380,21 +374,14 @@ export default function Dashboard() {
       {dialog?.kind === "confirm-offboard" && (
         <ConfirmDialog
           open
-          title={`Suspend ${userDisplayName(dialog.user)}'s access?`}
-          message={
-            <>
-              <p>
-                They won't be able to sign in to this account or any connected app. Their account,
-                groups and history are kept, so you can restore access at any time.
-              </p>
-            </>
-          }
-          confirmLabel="Suspend access"
+          title={t("person.suspendTitle", { name: userDisplayName(dialog.user) })}
+          message={<p>{t("dashboard.offboardMessage")}</p>}
+          confirmLabel={t("person.suspendAccess")}
           onConfirm={async () => {
             const user = dialog.user;
             const ok = await run(
               () => disableUser(entryName(user)),
-              `${userDisplayName(user)}'s access has been suspended`,
+              t("person.suspendedToast", { name: userDisplayName(user) }),
             );
             if (ok) {
               close();

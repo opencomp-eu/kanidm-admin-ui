@@ -42,6 +42,8 @@ import StatusBadge from "../components/StatusBadge";
 import { Banner, ErrorBanner, LoadingState } from "../components/States";
 import { useToast } from "../components/Toast";
 import { EditPersonModal, GroupPreview, SetupLinkModal } from "../components/UserModals";
+import { plural, t, tRich, useI18n } from "../i18n";
+import type { MessageKey } from "../i18n";
 
 type Dialog =
   | { kind: "edit" }
@@ -53,23 +55,39 @@ type Dialog =
   | { kind: "suspend" }
   | { kind: "delete" };
 
+// The backend describes sign-in methods with fixed English labels.
+const SIGN_IN_METHOD_KEYS: Record<string, MessageKey> = {
+  Password: "user.method.password",
+  "Password with two-factor authentication": "user.method.passwordMfa",
+  Passkey: "user.method.passkey",
+  "Other sign-in method": "user.method.other",
+};
+
+function signInMethodLabel(method: string): string {
+  const key = SIGN_IN_METHOD_KEYS[method];
+  if (key) return t(key);
+  const passkeys = /^(\d+) passkeys$/.exec(method);
+  return passkeys ? t("user.method.passkeys", { count: passkeys[1] ?? "" }) : method;
+}
+
 function SignInCard({ username, onSendLink }: { username: string; onSendLink: () => void }) {
+  useI18n();
   const { data: methods, error } = useLoader(() => getSignInMethods(username), [username]);
   return (
-    <Card title="Sign-in" description="How this person proves who they are.">
+    <Card title={t("user.signInTitle")} description={t("user.signInDescription")}>
       {error ? (
-        <p className="muted small">We couldn't check their sign-in methods right now.</p>
+        <p className="muted small">{t("user.signInError")}</p>
       ) : !methods ? (
-        <LoadingState label="Checking…" />
+        <LoadingState label={t("user.checking")} />
       ) : methods.length === 0 ? (
         <div className="callout callout-warning">
           <Icon name="alert" size={18} />
           <div>
-            <strong>Not set up yet</strong>
-            <p>They haven't chosen a password or passkey, so they can't sign in.</p>
+            <strong>{t("user.notSetUp")}</strong>
+            <p>{t("user.notSetUpBody")}</p>
             <button className="btn btn-secondary btn-sm" onClick={onSendLink}>
               <Icon name="key" size={15} />
-              Send setup link
+              {t("user.sendSetupLink")}
             </button>
           </div>
         </div>
@@ -78,7 +96,7 @@ function SignInCard({ username, onSendLink }: { username: string; onSendLink: ()
           {methods.map((m, i) => (
             <li key={`${m}-${i}`}>
               <Icon name="check" size={16} />
-              {m}
+              {signInMethodLabel(m)}
             </li>
           ))}
         </ul>
@@ -89,6 +107,7 @@ function SignInCard({ username, onSendLink }: { username: string; onSendLink: ()
 
 export default function UserDetail() {
   const { id = "" } = useParams<{ id: string }>();
+  useI18n();
   const navigate = useNavigate();
   const { run } = useAction();
   const { addToast } = useToast();
@@ -105,12 +124,12 @@ export default function UserDetail() {
     [id],
   );
   const close = () => setDialog(null);
-  usePageTitle(data ? userDisplayName(data[0]) : "Person");
+  usePageTitle(data ? userDisplayName(data[0]) : t("user.pageTitle"));
 
   if (error) {
     return (
       <div>
-        <PageHeader title="Person" back={{ to: "/users", label: "All people" }} />
+        <PageHeader title={t("user.pageTitle")} back={{ to: "/users", label: t("user.allPeople") }} />
         <ErrorBanner error={error} onRetry={reload} />
       </div>
     );
@@ -120,7 +139,7 @@ export default function UserDetail() {
   const [user, groups, apps] = data;
   const name = entryName(user);
   const displayName = userDisplayName(user);
-  const firstName = displayName.split(" ")[0];
+  const firstName = displayName.split(" ")[0] ?? displayName;
   const status = accountStatus(user);
   const suspended = status.kind === "suspended";
   const systemNames = systemGroupNameSet(groups);
@@ -143,17 +162,17 @@ export default function UserDetail() {
     const { succeeded, failed } = await runForEach(selected, (g) => addUserToGroup(name, g));
     reload();
     if (succeeded.length > 0) {
-      addToast(`Added ${firstName} to ${succeeded.join(", ")}`);
+      addToast(t("user.addedToGroups", { name: firstName, groups: succeeded.join(", ") }));
     }
     if (failed.length > 0) {
-      addToast(`Couldn't add ${firstName} to ${failed.join(", ")}. Please try again.`, "error");
+      addToast(t("user.addToGroupsFailed", { name: firstName, groups: failed.join(", ") }), "error");
     }
   };
 
   return (
     <div>
       <PageHeader
-        back={{ to: "/users", label: "All people" }}
+        back={{ to: "/users", label: t("user.allPeople") }}
         leading={<Avatar name={displayName} seed={name} size="xl" muted={suspended} />}
         title={
           <span className="title-with-badge">
@@ -166,11 +185,11 @@ export default function UserDetail() {
           <>
             <button className="btn btn-secondary" onClick={() => setDialog({ kind: "edit" })}>
               <Icon name="edit" size={16} />
-              Edit details
+              {t("user.editDetails")}
             </button>
             <button className="btn btn-primary" onClick={() => setDialog({ kind: "link" })}>
               <Icon name="key" size={16} />
-              Send sign-in link
+              {t("user.sendSignInLink")}
             </button>
           </>
         }
@@ -180,47 +199,51 @@ export default function UserDetail() {
         <div className="banner banner-danger banner-action">
           <Icon name="lock" size={18} />
           <div className="banner-body">
-            <strong>Access suspended{status.since ? ` since ${formatDate(status.since)}` : ""}.</strong>{" "}
-            {firstName} can't sign in to anything right now.
+            <strong>
+              {status.since
+                ? t("user.suspendedSince", { date: formatDate(status.since) })
+                : t("user.suspendedNoDate")}
+            </strong>{" "}
+            {t("user.cantSignIn", { name: firstName })}
           </div>
           <button
             className="btn btn-secondary btn-sm"
             onClick={() =>
-              run(() => enableUser(name), `${firstName}'s access has been restored`).then(reload)
+              run(() => enableUser(name), t("person.restoredToast", { name: firstName })).then(reload)
             }
           >
             <Icon name="unlock" size={15} />
-            Restore access
+            {t("user.restoreAccess")}
           </button>
         </div>
       )}
       {status.kind === "not_started" && (
         <Banner tone="warning" icon="clock">
-          This account becomes usable on {formatDate(status.startsAt)}.
+          {t("user.notStarted", { date: formatDate(status.startsAt) })}
         </Banner>
       )}
 
       <div className="detail-columns">
         <div className="detail-main">
           <Card
-            title="Groups"
-            description="Groups decide which apps and resources someone can use."
+            title={t("user.groupsTitle")}
+            description={t("user.groupsDescription")}
             actions={
               <>
                 <button className="btn btn-ghost btn-sm" onClick={openCopyFromColleague}>
                   <Icon name="copy" size={15} />
-                  Copy from a colleague
+                  {t("user.copyFromColleague")}
                 </button>
                 <button className="btn btn-secondary btn-sm" onClick={() => setDialog({ kind: "add-groups" })}>
                   <Icon name="plus" size={15} />
-                  Add to groups
+                  {t("user.addToGroups")}
                 </button>
               </>
             }
           >
             {memberGroups.length === 0 ? (
               <div className="inline-empty">
-                {firstName} isn't in any groups yet, so they probably can't use your apps.
+                {t("user.noGroups", { name: firstName })}
               </div>
             ) : (
               <ul className="row-list">
@@ -241,7 +264,7 @@ export default function UserDetail() {
                         className="btn btn-ghost btn-sm"
                         onClick={() => setDialog({ kind: "remove-group", group: g })}
                       >
-                        Remove
+                        {t("common.remove")}
                       </button>
                     </li>
                   );
@@ -250,10 +273,9 @@ export default function UserDetail() {
             )}
             {builtinGroups.length > 0 && (
               <details className="builtin-groups">
-                <summary>Also in {builtinGroups.length} built-in Kanidm {builtinGroups.length === 1 ? "group" : "groups"}</summary>
+                <summary>{plural("user.builtinGroups", builtinGroups.length)}</summary>
                 <p className="muted small">
-                  These are managed by Kanidm itself (for example admin rights). Change them only if you
-                  know what they do.
+                  {t("user.builtinGroupsHint")}
                 </p>
                 <div className="chip-list">
                   {builtinGroups.map((g) => (
@@ -266,12 +288,12 @@ export default function UserDetail() {
             )}
           </Card>
 
-          <Card title="Apps they can use" description="Worked out from their groups.">
+          <Card title={t("user.appsTitle")} description={t("user.appsDescription")}>
             {usableApps.length === 0 ? (
               <div className="inline-empty">
                 {apps.length === 0
-                  ? "No apps have been connected yet."
-                  : `${firstName} can't sign in to any connected app yet. Add them to a group that has access.`}
+                  ? t("user.noAppsConnected")
+                  : t("user.noApps", { name: firstName })}
               </div>
             ) : (
               <ul className="mini-list">
@@ -290,65 +312,65 @@ export default function UserDetail() {
 
         <div className="detail-side">
           <Card
-            title="Details"
+            title={t("common.details")}
             actions={
               <button className="btn btn-ghost btn-sm" onClick={() => setDialog({ kind: "edit" })}>
-                Edit
+                {t("common.edit")}
               </button>
             }
           >
             <dl className="detail-list">
-              <dt>Full name</dt>
+              <dt>{t("person.fullName")}</dt>
               <dd>{attrVal(user, "displayname") || "—"}</dd>
-              <dt>Username</dt>
+              <dt>{t("person.username")}</dt>
               <dd>{name}</dd>
-              <dt>Email</dt>
-              <dd>{attrVal(user, "mail") || <span className="muted-italic">Not set</span>}</dd>
+              <dt>{t("person.email")}</dt>
+              <dd>{attrVal(user, "mail") || <span className="muted-italic">{t("common.notSet")}</span>}</dd>
               {status.kind === "active" && status.endsAt && (
                 <>
-                  <dt>Access ends</dt>
+                  <dt>{t("user.accessEnds")}</dt>
                   <dd>{formatDate(status.endsAt)}</dd>
                 </>
               )}
-              <dt>Account ID</dt>
+              <dt>{t("user.accountId")}</dt>
               <dd className="mono small">{attrVal(user, "uuid") || "—"}</dd>
             </dl>
           </Card>
 
           <SignInCard username={name} onSendLink={() => setDialog({ kind: "link" })} />
 
-          <Card title="Leaving or pausing" tone="danger">
+          <Card title={t("user.leavingTitle")} tone="danger">
             <div className="danger-row">
               <div>
-                <strong>{suspended ? "Restore access" : "Suspend access"}</strong>
+                <strong>{suspended ? t("user.restoreAccess") : t("person.suspendAccess")}</strong>
                 <p className="muted small">
                   {suspended
-                    ? "Let them sign in again. Their groups are unchanged."
-                    : "For leavers or extended leave. Blocks sign-in straight away; nothing is deleted."}
+                    ? t("user.restoreHint")
+                    : t("user.suspendHint")}
                 </p>
               </div>
               {suspended ? (
                 <button
                   className="btn btn-secondary btn-sm"
                   onClick={() =>
-                    run(() => enableUser(name), `${firstName}'s access has been restored`).then(reload)
+                    run(() => enableUser(name), t("person.restoredToast", { name: firstName })).then(reload)
                   }
                 >
-                  Restore
+                  {t("user.restore")}
                 </button>
               ) : (
                 <button className="btn btn-danger-soft btn-sm" onClick={() => setDialog({ kind: "suspend" })}>
-                  Suspend
+                  {t("user.suspend")}
                 </button>
               )}
             </div>
             <div className="danger-row">
               <div>
-                <strong>Delete account</strong>
-                <p className="muted small">Permanently removes the account. Suspending is usually safer.</p>
+                <strong>{t("user.deleteAccount")}</strong>
+                <p className="muted small">{t("user.deleteHint")}</p>
               </div>
               <button className="btn btn-danger btn-sm" onClick={() => setDialog({ kind: "delete" })}>
-                Delete
+                {t("common.delete")}
               </button>
             </div>
           </Card>
@@ -359,11 +381,11 @@ export default function UserDetail() {
       {dialog?.kind === "link" && <SetupLinkModal user={user} onClose={close} />}
       {dialog?.kind === "add-groups" && (
         <PickerModal
-          title={`Add ${firstName} to groups`}
+          title={t("user.addToGroupsTitle", { name: firstName })}
           options={groupOptions(availableGroups)}
-          searchPlaceholder="Search groups…"
-          emptyMessage="They're already in every group. Create a new group from the Groups page."
-          confirmLabel={(n) => (n > 1 ? `Add to ${n} groups` : "Add to group")}
+          searchPlaceholder={t("common.searchGroups")}
+          emptyMessage={t("user.alreadyInAllGroups")}
+          confirmLabel={(n) => plural("user.addToGroupsConfirm", n)}
           onConfirm={handleAddGroups}
           onClose={close}
         />
@@ -371,13 +393,13 @@ export default function UserDetail() {
       {dialog?.kind === "pick-colleague" && (
         colleagues ? (
           <PickerModal
-            title="Copy groups from a colleague"
-            description={`${firstName} will be added to the same groups as the person you choose. Built-in Kanidm groups (like admin rights) are never copied.`}
+            title={t("user.copyGroupsTitle")}
+            description={t("user.copyGroupsDescription", { name: firstName })}
             options={personOptions(colleagues.filter((u) => entryName(u) !== name))}
             multiple={false}
-            searchPlaceholder="Search people…"
-            emptyMessage="There's nobody else to copy from."
-            confirmLabel={() => "Continue"}
+            searchPlaceholder={t("common.searchPeople")}
+            emptyMessage={t("user.nobodyElseToCopy")}
+            confirmLabel={() => t("common.continue")}
             onConfirm={([colleagueName]) => {
               const colleague = colleagues.find((u) => entryName(u) === colleagueName);
               if (colleague) {
@@ -398,15 +420,20 @@ export default function UserDetail() {
         <ConfirmDialog
           open
           tone="primary"
-          title={`Copy groups from ${userDisplayName(dialog.colleague)}`}
+          title={t("user.copyGroupsFrom", { name: userDisplayName(dialog.colleague) })}
           message={
             dialog.groups.length === 0 ? (
-              <p>{firstName} is already in all of the groups {userDisplayName(dialog.colleague)} is in.</p>
+              <p>
+                {t("user.alreadyInColleagueGroups", {
+                  name: firstName,
+                  colleague: userDisplayName(dialog.colleague),
+                })}
+              </p>
             ) : (
               <GroupPreview groups={dialog.groups} />
             )
           }
-          confirmLabel={dialog.groups.length === 0 ? "OK" : "Add to these groups"}
+          confirmLabel={dialog.groups.length === 0 ? t("common.ok") : t("user.addToTheseGroups")}
           onConfirm={async () => {
             if (dialog.groups.length > 0) await handleAddGroups(dialog.groups);
             close();
@@ -417,13 +444,13 @@ export default function UserDetail() {
       {dialog?.kind === "remove-group" && (
         <ConfirmDialog
           open
-          title={`Remove from ${dialog.group}?`}
-          message={<p>{firstName} will lose anything this group gives access to. You can add them back later.</p>}
-          confirmLabel="Remove"
+          title={t("user.removeFromGroupTitle", { group: dialog.group })}
+          message={<p>{t("user.removeFromGroupMessage", { name: firstName })}</p>}
+          confirmLabel={t("common.remove")}
           onConfirm={async () => {
             const ok = await run(
               () => removeUserFromGroup(name, dialog.group),
-              `Removed from ${dialog.group}`,
+              t("user.removedFromGroup", { group: dialog.group }),
             );
             if (ok) {
               close();
@@ -436,16 +463,11 @@ export default function UserDetail() {
       {dialog?.kind === "suspend" && (
         <ConfirmDialog
           open
-          title={`Suspend ${displayName}'s access?`}
-          message={
-            <p>
-              They won't be able to sign in to this account or any connected app. Their account and
-              groups are kept, so you can restore access at any time.
-            </p>
-          }
-          confirmLabel="Suspend access"
+          title={t("person.suspendTitle", { name: displayName })}
+          message={<p>{t("user.suspendMessage")}</p>}
+          confirmLabel={t("person.suspendAccess")}
           onConfirm={async () => {
-            const ok = await run(() => disableUser(name), `${firstName}'s access has been suspended`);
+            const ok = await run(() => disableUser(name), t("person.suspendedToast", { name: firstName }));
             if (ok) {
               close();
               reload();
@@ -457,23 +479,16 @@ export default function UserDetail() {
       {dialog?.kind === "delete" && (
         <ConfirmDialog
           open
-          title={`Delete ${displayName}'s account?`}
+          title={t("user.deleteTitle", { name: displayName })}
           message={
             <>
-              <p>
-                This removes <strong>{name}</strong> and their group memberships. They won't be able to
-                sign in again.
-              </p>
-              {!suspended && (
-                <p className="muted">
-                  Tip: if they might come back, or you're not sure yet, suspend their access instead.
-                </p>
-              )}
+              <p>{tRich("user.deleteMessage", { username: <strong>{name}</strong> })}</p>
+              {!suspended && <p className="muted">{t("user.deleteTip")}</p>}
             </>
           }
-          confirmLabel="Delete account"
+          confirmLabel={t("user.deleteAccount")}
           onConfirm={async () => {
-            const ok = await run(() => deleteUser(name), `${displayName}'s account was deleted`);
+            const ok = await run(() => deleteUser(name), t("user.deleted", { name: displayName }));
             if (ok) navigate("/users");
           }}
           onCancel={close}

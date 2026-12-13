@@ -1,10 +1,12 @@
 import { Link } from "react-router-dom";
 import type { Insight } from "../insights";
 import Icon from "./Icon";
+import { useI18n } from "../i18n";
 
 const PREVIEW_LIMIT = 8;
 
 export default function InsightRow({ insight }: { insight: Insight }) {
+  const { t } = useI18n();
   const shown = insight.items.slice(0, PREVIEW_LIMIT);
   const hidden = insight.items.length - shown.length;
   return (
@@ -18,7 +20,7 @@ export default function InsightRow({ insight }: { insight: Insight }) {
           <span className="insight-description">{insight.description}</span>
         </span>
         <span className="insight-toggle">
-          Review
+          {t("insight.review")}
           <Icon name="chevronRight" size={16} />
         </span>
       </summary>
@@ -32,7 +34,7 @@ export default function InsightRow({ insight }: { insight: Insight }) {
             </Link>
           </li>
         ))}
-        {hidden > 0 && <li className="insight-more muted">and {hidden} more</li>}
+        {hidden > 0 && <li className="insight-more muted">{t("insight.andMore", { count: hidden })}</li>}
       </ul>
     </details>
   );

@@ -19,13 +19,16 @@ import SearchInput from "../components/SearchInput";
 import StatusBadge from "../components/StatusBadge";
 import { EmptyState, ErrorBanner, LoadingState } from "../components/States";
 import { CreatePersonModal } from "../components/UserModals";
+import { useI18n } from "../i18n";
+import type { MessageKey } from "../i18n";
 
 type Filter = "all" | "active" | "suspended" | "incomplete";
 
 const MAX_GROUP_CHIPS = 2;
 
 export default function Users() {
-  usePageTitle("People");
+  const { t } = useI18n();
+  usePageTitle(t("users.title"));
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
@@ -38,11 +41,11 @@ export default function Users() {
   const isIncomplete = (u: KanidmEntry) =>
     !isSuspended(u) && (!attrVal(u, "mail") || groupsOf(u).length === 0);
 
-  const filters: { id: Filter; label: string; test: (u: KanidmEntry) => boolean }[] = [
-    { id: "all", label: "Everyone", test: () => true },
-    { id: "active", label: "Active", test: (u) => !isSuspended(u) },
-    { id: "suspended", label: "Suspended", test: isSuspended },
-    { id: "incomplete", label: "Missing info", test: isIncomplete },
+  const filters: { id: Filter; label: MessageKey; test: (u: KanidmEntry) => boolean }[] = [
+    { id: "all", label: "users.filterAll", test: () => true },
+    { id: "active", label: "users.filterActive", test: (u) => !isSuspended(u) },
+    { id: "suspended", label: "users.filterSuspended", test: isSuspended },
+    { id: "incomplete", label: "users.filterIncomplete", test: isIncomplete },
   ];
   const activeFilter = filters.find((f) => f.id === filter)!;
   const visible = users
@@ -53,12 +56,12 @@ export default function Users() {
   return (
     <div>
       <PageHeader
-        title="People"
-        description="Everyone who has an account. Select a person to manage their access."
+        title={t("users.title")}
+        description={t("users.description")}
         actions={
           <button className="btn btn-primary" onClick={() => setShowCreate(true)}>
             <Icon name="personAdd" size={16} />
-            Add a person
+            {t("users.add")}
           </button>
         }
       />
@@ -66,8 +69,8 @@ export default function Users() {
       {error !== null && <ErrorBanner error={error} onRetry={reload} />}
 
       <div className="toolbar">
-        <SearchInput value={query} onChange={setQuery} placeholder="Search by name, username or email…" />
-        <div className="segmented" role="tablist" aria-label="Filter people">
+        <SearchInput value={query} onChange={setQuery} placeholder={t("users.searchPlaceholder")} />
+        <div className="segmented" role="tablist" aria-label={t("users.filterLabel")}>
           {filters.map((f) => (
             <button
               key={f.id}
@@ -76,7 +79,7 @@ export default function Users() {
               className={filter === f.id ? "active" : ""}
               onClick={() => setFilter(f.id)}
             >
-              {f.label}
+              {t(f.label)}
               <span className="count">{users.filter(f.test).length}</span>
             </button>
           ))}
@@ -88,29 +91,29 @@ export default function Users() {
       ) : users.length === 0 ? (
         <EmptyState
           icon="people"
-          title="No one here yet"
+          title={t("users.emptyTitle")}
           action={
             <button className="btn btn-primary" onClick={() => setShowCreate(true)}>
               <Icon name="personAdd" size={16} />
-              Add your first person
+              {t("users.addFirst")}
             </button>
           }
         >
-          Add people to give them an account they can use to sign in to your apps.
+          {t("users.emptyBody")}
         </EmptyState>
       ) : visible.length === 0 ? (
-        <EmptyState icon="search" title="No matches">
-          {query ? `Nobody matches “${query}”` : "Nobody matches this filter"}. Try a different search or filter.
+        <EmptyState icon="search" title={t("users.noMatchesTitle")}>
+          {query ? t("users.noMatchesQuery", { query }) : t("users.noMatchesFilter")}
         </EmptyState>
       ) : (
         <div className="table-card">
           <table>
             <thead>
               <tr>
-                <th>Name</th>
-                <th className="hide-sm">Email</th>
-                <th className="hide-md">Groups</th>
-                <th>Status</th>
+                <th>{t("users.colName")}</th>
+                <th className="hide-sm">{t("users.colEmail")}</th>
+                <th className="hide-md">{t("users.colGroups")}</th>
+                <th>{t("users.colStatus")}</th>
               </tr>
             </thead>
             <tbody>
@@ -132,11 +135,11 @@ export default function Users() {
                       </div>
                     </td>
                     <td className="hide-sm">
-                      {attrVal(u, "mail") || <span className="muted-italic">No email</span>}
+                      {attrVal(u, "mail") || <span className="muted-italic">{t("users.noEmail")}</span>}
                     </td>
                     <td className="hide-md">
                       {userGroups.length === 0 ? (
-                        <span className="muted-italic">None</span>
+                        <span className="muted-italic">{t("common.none")}</span>
                       ) : (
                         <div className="chip-list">
                           {userGroups.slice(0, MAX_GROUP_CHIPS).map((g) => (

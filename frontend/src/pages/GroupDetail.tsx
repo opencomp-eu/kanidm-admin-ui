@@ -100,11 +100,6 @@ export default function GroupDetail() {
     <div>
       <PageHeader
         back={{ to: "/groups", label: t("group.allGroups") }}
-        leading={
-          <span className="header-icon">
-            <Icon name="groups" size={24} />
-          </span>
-        }
         title={
           <span className="title-with-badge">
             {name}

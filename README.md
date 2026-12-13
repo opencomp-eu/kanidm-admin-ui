@@ -2,6 +2,41 @@
 
 A lightweight web admin console for managing a [Kanidm](https://kanidm.com/) identity provider. Built for small VPS/homelab deployments.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-dark.png">
+  <img alt="The home page: quick actions, key numbers and suggested housekeeping" src="docs/screenshots/home-light.png">
+</picture>
+
+<table>
+  <tr>
+    <td width="33%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/people-dark.png">
+        <img alt="People: everyone with an account, with their groups and status" src="docs/screenshots/people-light.png">
+      </picture>
+    </td>
+    <td width="33%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/person-dark.png">
+        <img alt="A person's page: groups, the apps they can use, sign-in methods and offboarding" src="docs/screenshots/person-light.png">
+      </picture>
+    </td>
+    <td width="33%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/groups-dark.png">
+        <img alt="Groups: teams with their members and the apps they give access to" src="docs/screenshots/groups-light.png">
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">People</td>
+    <td align="center">A person</td>
+    <td align="center">Groups</td>
+  </tr>
+</table>
+
+Screenshots show fictional demo data. The UI follows the system's light or dark theme.
+
 ## Features
 
 Designed so non-technical admins (for example HR) can manage accounts without knowing Kanidm.
@@ -174,6 +209,12 @@ cargo run
 cd frontend
 npm run dev
 ```
+
+### Look and feel
+
+The UI follows a "registry" style: paper and ink, condensed Oswald headings, ruled lines, and icons that
+sit inline with text. Read [docs/STYLE_GUIDE.md](docs/STYLE_GUIDE.md) before adding or changing
+UI; it lists the tokens, the signature details and the patterns to avoid.
 
 ### Translations
 

@@ -199,31 +199,19 @@ export default function Dashboard() {
 
       <section className="stat-grid">
         <Link to="/users" className="stat-card">
-          <span className="stat-icon stat-icon-people">
-            <Icon name="people" size={20} />
-          </span>
           <span className="stat-value">{activeUsers.length}</span>
           <span className="stat-label">{plural("dashboard.activePeople", activeUsers.length)}</span>
           {suspendedCount > 0 && <span className="stat-sub">{t("dashboard.suspendedCount", { count: suspendedCount })}</span>}
         </Link>
         <Link to="/groups" className="stat-card">
-          <span className="stat-icon stat-icon-groups">
-            <Icon name="groups" size={20} />
-          </span>
           <span className="stat-value">{orgGroups.length}</span>
           <span className="stat-label">{plural("dashboard.groups", orgGroups.length)}</span>
         </Link>
         <Link to="/oauth2" className="stat-card">
-          <span className="stat-icon stat-icon-apps">
-            <Icon name="apps" size={20} />
-          </span>
           <span className="stat-value">{apps.length}</span>
           <span className="stat-label">{plural("dashboard.connectedApps", apps.length)}</span>
         </Link>
         <div className="stat-card">
-          <span className="stat-icon stat-icon-health">
-            <Icon name="check" size={20} />
-          </span>
           <span className="stat-value">{health}%</span>
           <span className="stat-label">{t("dashboard.profilesComplete")}</span>
           <div className="meter" aria-hidden="true">
